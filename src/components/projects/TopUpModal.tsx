@@ -2,10 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import {
-  defaultTopUpQuantity,
-  topUpDefaultHelperText,
-} from '@/data/mock-audience-projects';
+import { defaultTopUpQuantity } from '@/data/mock-audience-projects';
 
 export type TopUpMode = 'same-criteria' | 'edit-criteria';
 
@@ -63,7 +60,6 @@ const TopUpModalInner = dynamic(
         onEditCriteria,
       }: TopUpModalProps) {
         const defaultQty = defaultTopUpQuantity(originalRequiredResponses, reconciledResponses);
-        const helper = topUpDefaultHelperText(originalRequiredResponses, reconciledResponses);
         const [mode, setMode] = useState<TopUpMode>('same-criteria');
         const [quantityInput, setQuantityInput] = useState(String(defaultQty));
 
@@ -179,7 +175,6 @@ const TopUpModalInner = dynamic(
                     invalid={quantityInput.trim() !== '' && !isValidQuantity}
                     aria-invalid={quantityInput.trim() !== '' && !isValidQuantity}
                   />
-                  <p className="mt-1.5 text-xs text-[#8c9baa]">{helper}</p>
                   {quantityNote ? (
                     <p className="mt-1 text-xs text-[#8c9baa]">{quantityNote}</p>
                   ) : null}

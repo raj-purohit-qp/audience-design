@@ -51,6 +51,11 @@ export function SideNav() {
 
   const isHome = pathname === '/home';
   const isSpecializedSample = pathname === '/projects' || pathname.startsWith('/projects/');
+  const isMambaDashboard = pathname.startsWith('/mamba/dashboard');
+  const isMambaRole = pathname.startsWith('/mamba/role');
+  const isMamba =
+    pathname === '/mamba' ||
+    (pathname.startsWith('/mamba/') && !isMambaDashboard && !isMambaRole);
   const isPanelSettings = pathname.startsWith('/admin/panel-settings');
 
   const comingSoon = (label: string) => () =>
@@ -73,6 +78,18 @@ export function SideNav() {
             <button type="button" className="w-full text-left" onClick={comingSoon('Instant answers')}>
               Instant answers
             </button>
+          </WuSidebarItem>
+        </WuSidebarGroup>
+
+        <WuSidebarGroup label="Mamba">
+          <WuSidebarItem Icon={<NavIcon name="wm-task-alt" />} isActive={isMamba}>
+            <Link href="/mamba">Tickets</Link>
+          </WuSidebarItem>
+          <WuSidebarItem Icon={<NavIcon name="wm-dashboard" />} isActive={isMambaDashboard}>
+            <Link href="/mamba/dashboard">Dashboard</Link>
+          </WuSidebarItem>
+          <WuSidebarItem Icon={<NavIcon name="wm-person" />} isActive={isMambaRole}>
+            <Link href="/mamba/role">Role</Link>
           </WuSidebarItem>
         </WuSidebarGroup>
 

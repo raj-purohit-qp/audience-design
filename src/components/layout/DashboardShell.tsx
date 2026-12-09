@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { SideNav } from '@/components/SideNav';
 import { HeaderBreadcrumb } from '@/components/layout/HeaderBreadcrumb';
 import { displayProjectName, resolveAudienceProject } from '@/data/audience-project-store';
+import { getMambaTicket } from '@/data/mock-mamba';
 import { useWorkspaceSession } from '@/components/workspace/useWorkspaceSession';
 import { getInitials } from '@/data/mock-workspace';
 
@@ -22,30 +23,60 @@ const WuToast = dynamic(
   { ssr: false }
 );
 
-function useProjectDetailBreadcrumb(): string | null {
+function useHeaderBreadcrumb(): { parentHref: string; parentLabel: string; currentName: string } | null {
   const pathname = usePathname();
+  const [ticketName, setTicketName] = useState<string | null>(null);
   const [projectName, setProjectName] = useState<string | null>(null);
 
   useEffect(() => {
-    const match = pathname.match(/^\/projects\/([^/]+)$/);
-    if (!match || match[1] === 'create') {
+    const ticketMatch = pathname.match(/^\/mamba\/([^/]+)$/);
+    if (
+      ticketMatch &&
+      ticketMatch[1] !== 'create' &&
+      ticketMatch[1] !== 'dashboard' &&
+      ticketMatch[1] !== 'role'
+    ) {
+      const ticket = getMambaTicket(ticketMatch[1]);
+      setTicketName(ticket?.projectName ?? 'Ticket');
+    } else {
+      setTicketName(null);
+    }
+
+    const projectMatch = pathname.match(/^\/projects\/([^/]+)$/);
+    if (!projectMatch || projectMatch[1] === 'create') {
       setProjectName(null);
       return;
     }
-
-    const project = resolveAudienceProject(match[1]);
+    const project = resolveAudienceProject(projectMatch[1]);
     setProjectName(displayProjectName(project.name));
   }, [pathname]);
 
-  if (pathname === '/projects/create' || pathname.startsWith('/projects/create/')) {
-    return 'Create project';
+  if (pathname === '/mamba/create') {
+    return { parentHref: '/mamba', parentLabel: 'Mamba', currentName: 'Create Mamba' };
   }
-
-  return projectName;
+  if (pathname.startsWith('/mamba/create/pm-direct')) {
+    return { parentHref: '/mamba', parentLabel: 'Mamba', currentName: 'Create Mamba' };
+  }
+  if (pathname.startsWith('/mamba/dashboard')) {
+    return { parentHref: '/mamba', parentLabel: 'Mamba', currentName: 'Dashboard' };
+  }
+  if (pathname.startsWith('/mamba/role')) {
+    return { parentHref: '/mamba', parentLabel: 'Mamba', currentName: 'Role' };
+  }
+  if (ticketName) {
+    return { parentHref: '/mamba', parentLabel: 'Mamba', currentName: ticketName };
+  }
+  if (pathname === '/projects/create' || pathname.startsWith('/projects/create/')) {
+    return { parentHref: '/projects', parentLabel: 'Specialized sample', currentName: 'Create project' };
+  }
+  if (projectName) {
+    return { parentHref: '/projects', parentLabel: 'Specialized sample', currentName: projectName };
+  }
+  return null;
 }
 
 export function DashboardShell({ children }: { children: ReactNode }) {
-  const projectName = useProjectDetailBreadcrumb();
+  const breadcrumb = useHeaderBreadcrumb();
   const { currentUser } = useWorkspaceSession();
 
   return (
@@ -62,11 +93,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           },
         }}
       >
-        {projectName ? (
+        {breadcrumb ? (
           <HeaderBreadcrumb
-            parentHref="/projects"
-            parentLabel="Specialized sample"
-            currentName={projectName}
+            parentHref={breadcrumb.parentHref}
+            parentLabel={breadcrumb.parentLabel}
+            currentName={breadcrumb.currentName}
           />
         ) : null}
       </WuAppHeader>

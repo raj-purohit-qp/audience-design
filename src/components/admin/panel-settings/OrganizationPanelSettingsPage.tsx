@@ -597,7 +597,7 @@ export function OrganizationPanelSettingsPage() {
 
   return (
     <div className="pb-8">
-      <header className="bg-white">
+      <header className="sticky top-12 z-20 bg-white">
         <div className="flex items-center justify-between gap-4 px-6 py-4">
           <div className="flex min-w-0 items-center gap-3">
             <WuHeading size="lg" className="shrink-0 text-left text-[#1a2340]">

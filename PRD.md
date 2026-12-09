@@ -375,3 +375,67 @@ Drawer sections, in order:
 - Selected projects appear as chips and can be removed
 - Empty selection means no unique-response restriction
 
+---
+
+## Mamba — Unified Audience Project Ticket Tool
+
+**Source:** [Mamba PRD (Draft v1.0)](https://docs.google.com/presentation/d/15H7SD9i-YEhSB-6FqDT4qG6EV_Tqzokkl2I-aGWX1iY/edit)
+**Nav:** Mamba → Tickets (`/mamba`), Dashboard (`/mamba/dashboard`), Role (`/mamba/role`)
+**Demo role:** Admin or Audience PM (persists in session)
+
+**State machine:** Bid → Quote submitted → Win → Live → Closed | Cancelled
+
+### Tickets
+**URL:** `/mamba`
+**Purpose:** Shared queue of Mamba tickets across Admin-bid, PM-Direct, and API auto-create.
+**Layout:** Search, status filter, **Audience PM**, **Date**, and **Owner** filters. Table columns: Project name, Status, Completes (completed of required), Client, **Owner** (creator name; **Audience** for API auto-create), **PM**. Project name opens the ticket. Status is a dropdown at every stage: Bid → Quote submitted (buying CPI + comments), Quote submitted → Win (selling CPI + deliverables), Win → Live (vendor + survey link), and Close / Cancel from Bid, Quote submitted, Win, or Live.
+**Actions:** **Create Mamba** (Admin and Audience PM), **Simulate Audience launch** / **Simulate failed auto-create** (Path 3).
+
+### Create Mamba (Path 1 — Admin and Audience PM)
+**URL:** `/mamba/create`
+Same process for Admin and Audience PM: search a client account, then enter the brief.
+1. Search a client account by email, user ID, or org ID.
+2. Results show account name, org ID, and primary contact (email address, never the name).
+3. Form: project name, **Countries** (dropdown of countries the project is supposed to target; more than one can be selected), responses required, survey length (mins), field time (days), comment on sample criteria, **Select survey** button then survey link field (optional unless Live).
+4. **Admin** creates the ticket in **Bid**. Toast: email sent to the Audience team inbox.
+5. **Audience PM** can create the ticket in **Bid**, **Quote submitted**, **Win**, or **Live** by filling that status’s required fields (quote: buying CPI + comments; win: selling CPI + deliverables + optional contract; live: **Vendors** multi-select with **+ Add new** at the top of the dropdown, survey link, assumed IR/LOI, vendor project ID, **Project mapping** and **Respondent mapping** dropdowns (`custom1`–`custom50`), and the 4-digit Project ID shown next to the Project mapping name with a copy control). Live shares the survey URL as `{survey}?{project mapping}={project id}&{respondent mapping}` (no QuestionPro variable). Live auto-creates an Audience project and redirect links.
+6. After create, the user is taken to the Mamba tickets list (`/mamba`).
+7. Admin can edit all fields while status is Bid; each save re-notifies the team. Admin fields lock from Quote submitted onward. Audience PM can edit ticket details at every stage.
+
+### Ticket detail
+**URL:** `/mamba/[id]`
+- Tabs sit directly below the ticket header: **Ticket details** (default) and **Activity log**. Ticket details do not show creation path or created-by. **Owner** (creator name; **Audience** for API auto-create) is the differentiator. Fields use a multi-column layout.
+- Status control sits top-right, aligned with the ticket name, as a WickUI secondary button with a border (same 10.5rem size as the tickets-table status control). Changing status activates the fields for that step; Close / Cancel are options in this dropdown, not page buttons.
+- Bid → Quote submitted (Audience PM): activates Buying CPI and Comments, and replaces **Save changes** with **Submit**. Submitting the quote claims an unclaimed ticket. Those fields are inactive for Admin. Audience PM can edit ticket fields at every stage (bid through live, including closed and cancelled): project name, responses, survey length, field time, sample criteria, survey link, and any quote, win, or live fields already on the ticket.
+- Quote submitted → Win (Admin or Audience PM): activates Selling CPI, Comments, and contract upload.
+- Win → Live (Audience PM): activates **Vendors** (multi-select with **+ Add new** at the top so the PM can add a vendor and select more than one). **+ Add new** collects the vendor name plus that vendor’s four redirect links (Complete, Terminate, OverQuota, Quality terminate). The Add vendor modal notes to enter only the vendor redirect URL with the vendor’s variable used to pass IDs, and not the QuestionPro variable (for example enter `https://spectrumsurveys.com/surveydone?st=21&transaction_id`, not `https://spectrumsurveys.com/surveydone?st=21&transaction_id=${custom1}`). Also activates survey link with **Select survey** beside it, assumed IR and assumed LOI (3-digit fields), vendor-side project ID, mandatory **Project mapping** and **Respondent mapping** dropdowns (`custom1`–`custom50`), and the system-generated 4-digit **Project ID** shown next to the Project mapping name with a copy icon. After submit, the ticket shows the survey URL with the selected **Project mapping** custom variable set to the 4-digit Project ID and the **Respondent mapping** custom variable appended with no QuestionPro variable (for example `https://questionpro.com/t/AOu1sZBARmu?custom3=1234&custom1`), plus four project redirect links (Complete `st=21`, Terminate `st=17`, OverQuota `st=18`, Quality terminate `st=20`) in the form `https://audience-api.questionpro.com/webhook/ps-redirect?st=21&transaction_id=${ext_ref}`, plus each added vendor’s redirect links. A secondary **Post** button sits next to **Redirect links**; the Audience PM uses it to post those four project redirects under the selected survey’s Finish options. Live auto-creates an Audience project under the client account.
+- Close (Audience PM): the PM must confirm **Responses collected**, **Total cost**, and **Credits to deduct** from the client account. Defaults are always calculated from buying CPI, selling CPI, and responses already collected (total cost = buying CPI × responses; credits = selling CPI × responses). Changing responses collected recalculates cost and credits. The PM can edit the figures, then **Submit closure**. Cancelled tickets do not require this confirmation.
+- Invalid transitions show an error naming the actor and required state.
+- **Activity log** records edits, claims, transitions, and emails in a dated timeline. Comments appear on the right of that activity: sample-criteria comments from bid creation (and bid edits), plus comments entered during a status change (quote, win, close/cancel).
+
+### Create Mamba (Path 2 — PM-direct)
+Audience PM uses the same Create Mamba form (`/mamba/create`) and can open the ticket at **Live** (or Bid / Quote submitted / Win) by filling the required fields. `/mamba/create/pm-direct` redirects to `/mamba/create`.
+
+### Path 3 — API auto-create
+**Simulate Audience launch** creates a ticket in Bid and immediately transitions to Live in one step, linked to an Audience project (no duplicate for native launches). Failed auto-create logs an Ops alert and does not block the project launch.
+
+### Dashboard
+**URL:** `/mamba/dashboard`
+Analytical dashboard of monthly projects raised, launched, and completed, plus responses collected, vendor delivery, and project-manager delivery. A filter at the top scopes analysis to **Month**, **Quarter**, or **Year**. Choosing Month shows a month and year dropdown; Quarter shows a quarter and year dropdown; Year shows a year dropdown. The user can also pick a custom range with the date picker.
+
+Six analysis categories:
+
+1. **Financials (Gross, Cost basis and NET)** — total Gross, Cost basis, and NET for the selected month, quarter, or year.
+2. **Regional projects** — for Region GMs: projects delivered, Gross, and profit / NET by region.
+3. **DC wise projects** — projects created vs launched, responses collected, and profit by delivery center.
+4. **Created vs launched vs completed** — how many projects were created vs converted (launched) vs marked complete.
+5. **Vendor specific details** — responses delivered by vendor, amount paid to the vendor, and margin made through that vendor.
+6. **Project manager** — projects managed by each PM, responses delivered, Cost basis, NET, Gross, how many were launched by PMs, and how many projects are from the Audience platform.
+
+Bar and pie charts plus tables. Profit fields are visible to every Admin-platform user in MVP.
+
+### Role
+**URL:** `/mamba/role`
+**Purpose:** Add or remove the Project manager role.
+List of people who have the Project manager role, with search. **Add project manager** opens a modal for name and email. **Remove** asks for confirmation, then drops that person from the role. Existing ticket assignments stay on the ticket.
+

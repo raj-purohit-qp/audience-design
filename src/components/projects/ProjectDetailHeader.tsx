@@ -7,6 +7,7 @@ import {
   topUpChipLabel,
   type SingleCountryProjectDetail,
 } from '@/data/audience-project-store';
+import { PageHeaderRule } from '@/components/ui/PageHeader';
 import { detailPageGutter } from '@/components/ui/page-layout';
 import { ProjectHeaderAnalyticsActions } from '@/components/projects/ProjectHeaderAnalyticsActions';
 
@@ -102,7 +103,7 @@ export function ProjectDetailHeader({
   }
 
   return (
-    <header className="border-b border-[#e0e4e8] bg-white">
+    <header className="sticky top-12 z-20 bg-white">
       <div className={`${detailPageGutter} flex flex-wrap items-start justify-between gap-4 py-5`}>
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -229,6 +230,7 @@ export function ProjectDetailHeader({
         </div>
         )}
       </div>
+      <PageHeaderRule />
     </header>
   );
 }
