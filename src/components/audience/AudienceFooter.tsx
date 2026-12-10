@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useWuShowToast } from '@npm-questionpro/wick-ui-lib';
 import { CREDIT_BALANCE, formatCurrency } from '@/data/mock-audience-projects';
 
@@ -17,7 +18,9 @@ export function AudienceFooter() {
       <span className="text-xs text-gray-400">QuestionPro QuestionPro Admin</span>
       <div className="flex items-center gap-2 text-sm text-gray-600">
         <span>Credit balance:</span>
-        <span className="font-semibold text-gray-900">{formatCurrency(CREDIT_BALANCE)}</span>
+        <Link href="/credit-logs" className="font-semibold text-gray-900 hover:underline">
+          {formatCurrency(CREDIT_BALANCE)}
+        </Link>
         <button
           type="button"
           className="text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline"

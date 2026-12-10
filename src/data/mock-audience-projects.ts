@@ -61,7 +61,7 @@ export interface PushProjectResult {
   cpi: number;
 }
 
-export const CREDIT_BALANCE = 11017;
+export const CREDIT_BALANCE = 9000;
 
 export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
   {

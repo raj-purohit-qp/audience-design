@@ -14,6 +14,7 @@
 - **Instant answers** — Lightweight surveys without demographic targeting
 - **Pricing model** — How Selling/Buying CPI is determined for Specialized sample
 - **Approval request** — Draft pricing changes submitted by Admin, awaiting Uber admin approval
+- **Credit log entry** — Immutable ledger row for an Audience credit deduction, refund, purchase/grant, or adjustment
 
 ## Primary User Actions
 
@@ -25,6 +26,7 @@
 - manage organization access and member permissions
 - submit pricing changes for approval (Admin)
 - approve or reject pricing changes (Uber admin)
+- review credit logs
 
 ---
 
@@ -62,6 +64,26 @@ Home has two states:
 **Page heading:** Specialized sample
 **Purpose:** List and manage Specialized sample projects (formerly labeled Projects).
 **Layout:** Page header with **Create project**; search; projects table with status, progress, cost columns, and row actions.
+
+### Credit Logs
+
+**Source:** [Scope Document — Audience Credit Logs](https://docs.google.com/document/d/1a88P8D3K_P-BeTzINrCR8BTqjRYK32SfzK_nkGKq50A/edit)
+**URL:** `/credit-logs`
+**Nav label:** Credit Logs (Audience group in sidebar)
+**Page heading:** Credit Logs
+**Purpose:** Review every credit movement on the account — deductions and refunds — for **Managed Audience** and **Self-service** projects, with org-level user → project → credit attribution.
+**Layout:** Page header with **Export CSV**. Summary cards: **Current balance**, **Credits used**, **Credits refunded**. Toolbar: **Search**, **User**, **Project type**, **Entry type**, **Date**. Ledger table, then entry detail drawer.
+
+**Ledger columns:** Time (date and time), Entry type, Project ID, Project type (icon), Amount, Comment.
+
+**Entry types:** Credited, Debited, Adjustment. Purchase/Grant and refunds show as **Credited**; deductions show as **Debited**.
+**Project types:** Icon only — person for **Self-service**, support agent for **Managed Audience**. Hover shows the type name. Rows with no project show an em dash.
+**Status:** Posted, Pending, Reversed.
+**Filters (AND):** Date range, user, project, project type, entry type, and search by project name or ID.
+
+**Actions:** **Export CSV** downloads the filtered ledger. Opening a row shows the entry drawer with project link, reason, and project credit summary (credits deducted, credits refunded, net credits consumed). Empty state when no movements match.
+
+**Prototype decisions:** One org-shared wallet. The page is the org-admin ledger (all users). Credits display in account currency. Purchase/Grant events are in the same list. Refund sources in MVP: undelivered completes, reconciliation credit, unused reserved credits.
 
 ### Organization panel settings
 
@@ -221,6 +243,11 @@ Drawer sections, in order:
 | Read | View projects, details, monitoring, and reports in a workspace — no edits |
 | Read & write | View and edit projects in a workspace. Project ownership does not change |
 | Unique responses | Create-project field for selecting previously launched projects whose respondents cannot take this project |
+| Credit Logs | Account ledger of Audience credit movements |
+| Credited | Credits added to the account (purchase/grant or refund / credit-back) |
+| Debited | Credits removed from the account for Audience project delivery / service |
+| Adjustment | A posted correction that is neither a standard credit nor debit |
+| Acting user | Org user the credit movement is attributed to |
 
 ---
 
