@@ -61,7 +61,17 @@ Home has two states:
 **Nav label:** Specialized sample (Audience group in sidebar)
 **Page heading:** Specialized sample
 **Purpose:** List and manage Specialized sample projects (formerly labeled Projects).
-**Layout:** Page header with **Create project**; search; projects table with status, progress, cost columns, and row actions.
+**Layout:** Page header with **Create project**. Toolbar: **Search**, **Project type** filter, **Date** picker. Projects table columns: **Type** (icon), Project name, Status, Progress, Completes, Average CPI, Actual Cost, Total Cost, and row actions. **Type** sits immediately after the row checkbox. Icons: person for **Self service platform**, support agent for **Managed Audience**. Hovering the icon shows the type name.
+
+**Project type** distinguishes who launched the project:
+- **Self service platform** — created and launched by the user on Specialized sample.
+- **Managed Audience** — launched by an Audience PM when a Mamba ticket moves to Live. These projects appear on the client account’s Specialized sample list.
+
+Filters: **Project type** (All / Self service platform / Managed Audience), **Date** (created-date range), and **Search** (project name or project ID). Combining filters is AND.
+
+When an Audience PM moves a Mamba ticket to Live, the platform creates a Specialized sample project on the client account as **Managed Audience**.
+
+**Managed Audience detail:** Overview does not show **Launch criteria & audience configuration**. That section is for Self service platform projects only.
 
 ### Organization panel settings
 
@@ -221,6 +231,9 @@ Drawer sections, in order:
 | Read | View projects, details, monitoring, and reports in a workspace — no edits |
 | Read & write | View and edit projects in a workspace. Project ownership does not change |
 | Unique responses | Create-project field for selecting previously launched projects whose respondents cannot take this project |
+| Project type | Whether a Specialized sample project is **Self service platform** or **Managed Audience** |
+| Self service platform | Specialized sample project the user created and launched |
+| Managed Audience | Specialized sample project launched by an Audience PM from Mamba Live |
 
 ---
 

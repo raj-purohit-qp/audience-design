@@ -11,7 +11,11 @@ import {
   MOCK_MULTI_COUNTRY_PARENT,
   slugifyChildName,
 } from './mock-multi-country';
-import { getSeededReconciledResponses, MOCK_AUDIENCE_PROJECTS } from './mock-audience-projects';
+import {
+  getSeededReconciledResponses,
+  MOCK_AUDIENCE_PROJECTS,
+  type SpecializedSampleProjectType,
+} from './mock-audience-projects';
 import type { UniqueResponseProjectRef } from './mock-unique-responses';
 
 export type AudienceProjectDetailStatus = 'Draft' | 'Live' | 'Paused' | 'Closed';
@@ -31,6 +35,8 @@ export interface SingleCountryProjectDetail {
   name: string;
   isMultiCountry?: false;
   status: AudienceProjectDetailStatus;
+  projectType?: SpecializedSampleProjectType;
+  createdAt?: string;
   scopeTag: string;
   client: string;
   dueDate: string;
@@ -97,6 +103,8 @@ export const MOCK_PROJECT_DETAIL: SingleCountryProjectDetail = {
   projectId: 'QP-M6548',
   name: 'US Customer Experience Study Q2 2026',
   status: 'Draft',
+  projectType: 'self_service',
+  createdAt: '2026-06-02T08:00:00.000Z',
   scopeTag: 'United States only',
   client: 'Apex Retail — Consumer Insights',
   dueDate: 'Jun 30, 2026',
@@ -134,6 +142,7 @@ export interface CreateProjectPayload {
   topUpOfProjectId?: string;
   topUpOfProjectName?: string;
   status?: AudienceProjectDetailStatus;
+  projectType?: SpecializedSampleProjectType;
 }
 
 function generateProjectId(): string {
@@ -164,6 +173,8 @@ export function buildAudienceProjectDetail(payload: CreateProjectPayload): Singl
     projectId: generateProjectId(),
     name,
     status: 'Draft',
+    projectType: payload.projectType ?? 'self_service',
+    createdAt: new Date().toISOString(),
     scopeTag,
     client: 'Apex Retail — Consumer Insights',
     dueDate: formatEstimateDate(payload.completionDate) || 'Jun 30, 2026',
@@ -303,6 +314,8 @@ export function buildMultiCountryProject(payload: CreateMultiCountryPayload): Mu
     name,
     isMultiCountry: true,
     status: 'Draft',
+    projectType: 'self_service',
+    createdAt: new Date().toISOString(),
     client: 'Horizon Consumer Brands',
     dueDate: formatEstimateDate(payload.completionDate) || 'Aug 15, 2026',
     incidenceRate: payload.incidenceRate,
@@ -385,6 +398,8 @@ export function resolveAudienceProject(id: string): SingleCountryProjectDetail {
     projectId: listProject.projectId,
     name: listProject.name,
     status,
+    projectType: listProject.projectType,
+    createdAt: listProject.createdAt,
     responses: listProject.completesTarget,
     collected: listProject.completesCurrent,
     costPerInterview: listProject.costPerComplete,

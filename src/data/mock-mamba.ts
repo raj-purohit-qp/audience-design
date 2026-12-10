@@ -1597,7 +1597,10 @@ function fail(message: string): TransitionError {
   return { ok: false, message };
 }
 
-function createLinkedProject(ticket: MambaTicket): SingleCountryProjectDetail {
+function createLinkedProject(
+  ticket: MambaTicket,
+  projectType: 'self_service' | 'managed_audience' = 'managed_audience',
+): SingleCountryProjectDetail {
   const country = countryOptionForCode(ticket.countries?.[0] ?? 'US');
   const project = buildAudienceProjectDetail({
     name: ticket.projectName,
@@ -1606,9 +1609,11 @@ function createLinkedProject(ticket: MambaTicket): SingleCountryProjectDetail {
     incidenceRate: ticket.assumedIr ?? 50,
     surveyLengthMinutes: ticket.surveyLengthMinutes,
     status: 'Live',
+    projectType,
   });
   project.client = ticket.account.accountName;
   project.costPerInterview = ticket.buyingCpi ?? project.costPerInterview;
+  project.createdAt = ticket.launchedAt ?? ticket.createdAt;
   saveAudienceProject(project);
   return project;
 }
@@ -2320,7 +2325,7 @@ export function simulateApiAutoCreate(
     updatedAt: createdAt,
     audit: [],
   };
-  const project = createLinkedProject(ticket);
+  const project = createLinkedProject(ticket, 'self_service');
   ticket = {
     ...ticket,
     audienceProjectId: project.id,

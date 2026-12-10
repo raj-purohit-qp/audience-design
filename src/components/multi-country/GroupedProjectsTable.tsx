@@ -5,10 +5,18 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useWuShowToast } from '@npm-questionpro/wick-ui-lib';
-import type { AudienceProject, AudienceProjectStatus, PushProjectResult } from '@/data/mock-audience-projects';
+import type {
+  AudienceProject,
+  AudienceProjectStatus,
+  PushProjectResult,
+  SpecializedSampleProjectType,
+} from '@/data/mock-audience-projects';
 import {
   MOCK_AUDIENCE_PROJECTS,
+  PROJECT_TYPE_FILTER_OPTIONS,
+  PROJECT_TYPE_LABEL,
   formatCurrency,
+  mergeAudienceListWithStored,
 } from '@/data/mock-audience-projects';
 import {
   getCountryByCode,
@@ -73,6 +81,40 @@ const WuMenuItem = dynamic(
   () => import('@npm-questionpro/wick-ui-lib').then((m) => ({ default: m.WuMenuItem })),
   { ssr: false },
 );
+const WuDateRangePicker = dynamic(
+  () => import('@npm-questionpro/wick-ui-lib').then((m) => ({ default: m.WuDateRangePicker })),
+  { ssr: false },
+);
+const WuTooltip = dynamic(
+  () => import('@npm-questionpro/wick-ui-lib').then((m) => ({ default: m.WuTooltip })),
+  { ssr: false },
+);
+
+type ProjectDateRange = { from: Date | undefined; to?: Date };
+
+function startOfDay(date: Date): Date {
+  const next = new Date(date);
+  next.setHours(0, 0, 0, 0);
+  return next;
+}
+
+function endOfDay(date: Date): Date {
+  const next = new Date(date);
+  next.setHours(23, 59, 59, 999);
+  return next;
+}
+
+function projectInDateRange(iso: string, range?: ProjectDateRange): boolean {
+  if (!range?.from) return true;
+  const at = new Date(iso);
+  const from = startOfDay(range.from);
+  const to = endOfDay(range.to ?? range.from);
+  return at >= from && at <= to;
+}
+
+const FILTER_SELECT_CLASS =
+  'w-[13.5rem] shrink-0 [&_button]:!h-8 [&_button]:!min-h-8 [&_button]:!px-2 [&_button]:!text-xs';
+const FILTER_DATE_CLASS = 'h-8 !min-h-8 w-full !max-w-full !flex-none';
 
 const STATUS_DOT: Record<AudienceProjectStatus, string> = {
   Bid: 'bg-[#1b87e6]',
@@ -108,6 +150,7 @@ interface ProjectRowMetrics {
   name: string;
   projectId: string;
   href: string;
+  projectType: SpecializedSampleProjectType;
   status: AudienceProjectStatus;
   progressPercent: number;
   completesCurrent: number;
@@ -227,9 +270,15 @@ function SortIcons() {
   );
 }
 
-function SortableHeader({ children }: { children: ReactNode }) {
+function SortableHeader({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <th className={HEADER_CELL}>
+    <th className={`${HEADER_CELL} ${className}`.trim()}>
       <span className="inline-flex items-center">
         {children}
         <SortIcons />
@@ -265,7 +314,10 @@ function AccordionChevron({ expanded }: { expanded: boolean }) {
   );
 }
 
-function topUpChildToRow(child: TopUpChildRef): ProjectRowMetrics {
+function topUpChildToRow(
+  child: TopUpChildRef,
+  projectType: SpecializedSampleProjectType,
+): ProjectRowMetrics {
   const progressPercent =
     child.responses > 0 ? Math.round((child.collected / child.responses) * 100) : 0;
 
@@ -274,6 +326,7 @@ function topUpChildToRow(child: TopUpChildRef): ProjectRowMetrics {
     name: child.name,
     projectId: child.projectId,
     href: `/projects/${child.id}`,
+    projectType,
     status: child.status === 'Draft' ? 'Bid' : (child.status as AudienceProjectStatus),
     progressPercent,
     completesCurrent: child.collected,
@@ -286,7 +339,11 @@ function topUpChildToRow(child: TopUpChildRef): ProjectRowMetrics {
   };
 }
 
-function childToRow(child: ChildProjectRow, parentId: string): ProjectRowMetrics {
+function childToRow(
+  child: ChildProjectRow,
+  parentId: string,
+  projectType: SpecializedSampleProjectType,
+): ProjectRowMetrics {
   const progressPercent =
     child.responses > 0 ? Math.round((child.collected / child.responses) * 100) : 0;
 
@@ -296,6 +353,7 @@ function childToRow(child: ChildProjectRow, parentId: string): ProjectRowMetrics
     name: child.name,
     projectId: child.projectId,
     href: `/projects/${parentId}?country=${child.countryCode}`,
+    projectType,
     status: child.status as AudienceProjectStatus,
     progressPercent,
     completesCurrent: child.collected,
@@ -312,7 +370,25 @@ function childToRow(child: ChildProjectRow, parentId: string): ProjectRowMetrics
   };
 }
 
-const TABLE_COL_COUNT = 10;
+const TABLE_COL_COUNT = 11;
+
+const PROJECT_TYPE_ICON: Record<SpecializedSampleProjectType, string> = {
+  self_service: 'wm-person',
+  managed_audience: 'wm-support-agent',
+};
+
+function ProjectTypeCell({ projectType }: { projectType: SpecializedSampleProjectType }) {
+  const label = PROJECT_TYPE_LABEL[projectType];
+  return (
+    <WuTooltip content={label} position="top" showArrow>
+      <span
+        className={`${PROJECT_TYPE_ICON[projectType]} inline-flex text-lg text-[#5f6368]`}
+        aria-label={label}
+        role="img"
+      />
+    </WuTooltip>
+  );
+}
 
 function ProjectDividerRow() {
   return (
@@ -369,7 +445,10 @@ function ProjectTableRow({
             className="h-4 w-4 accent-[rgb(var(--wu-blue-p))]"
           />
         </td>
-        <td className={`px-3 py-3 ${row.indent ? 'pl-10' : ''}`}>
+        <td className="w-12 px-2 py-3 text-center">
+          <ProjectTypeCell projectType={row.projectType} />
+        </td>
+        <td className={`min-w-[16rem] max-w-[20rem] px-3 py-3 ${row.indent ? 'pl-10' : ''}`}>
           <div className="flex min-w-0 items-center gap-1.5">
             {row.topUpChip ? (
               <span className="shrink-0">
@@ -386,7 +465,7 @@ function ProjectTableRow({
               >
                 {displayProjectName(row.name)}
               </Link>
-              <span className="mt-0.5 block text-xs text-[#80868b]">
+              <span className="mt-0.5 block truncate text-xs text-[#80868b]">
                 Project ID: {row.projectId}
               </span>
             </div>
@@ -499,6 +578,10 @@ export function GroupedProjectsTable() {
     returnToMyWorkspace,
   } = useWorkspaceSession();
   const [search, setSearch] = useState('');
+  const [projectTypeFilter, setProjectTypeFilter] = useState<
+    SpecializedSampleProjectType | 'all'
+  >('all');
+  const [dateRange, setDateRange] = useState<ProjectDateRange | undefined>();
   const [expandedParents, setExpandedParents] = useState<Set<string>>(
     () => new Set([MOCK_MULTI_COUNTRY_PARENT.id]),
   );
@@ -526,7 +609,6 @@ export function GroupedProjectsTable() {
 
     const stored = listStoredAudienceProjects();
     const groups: Record<string, TopUpChildRef[]> = {};
-    const byId = new Map(stored.map((item) => [item.id, item]));
 
     stored.forEach((item) => {
       if (item.topUpChildren && item.topUpChildren.length > 0) {
@@ -539,61 +621,67 @@ export function GroupedProjectsTable() {
       Object.keys(groups).forEach((id) => next.add(id));
       return next;
     });
-    setProjects((prev) =>
-      prev.map((project) => {
-        const saved = byId.get(project.id);
-        if (!saved) return project;
-        return {
-          ...project,
-          status: saved.status === 'Draft' ? 'Bid' : (saved.status as AudienceProjectStatus),
-          completesTarget: saved.responses,
-          completesCurrent: saved.collected,
-          projectCost: saved.totalCost,
-          currentCost: Number((saved.collected * saved.costPerInterview).toFixed(2)),
-          progressPercent:
-            saved.responses > 0 ? Math.round((saved.collected / saved.responses) * 100) : 0,
-        };
-      }),
-    );
+    setProjects(mergeAudienceListWithStored(MOCK_AUDIENCE_PROJECTS, stored));
   }, []);
 
   const parentMetrics = useMemo(() => aggregateChildren(multiChildren), [multiChildren]);
   const workspaceOwnerId = owner.id;
+  const parentProjectType =
+    MOCK_MULTI_COUNTRY_PARENT.projectType ?? ('self_service' as const);
+  const parentCreatedAt = MOCK_MULTI_COUNTRY_PARENT.createdAt ?? '2026-06-01T08:00:00.000Z';
 
-  const filteredStandalone = useMemo(() => {
-    const owned =
-      hideMyProjects && isMine
-        ? []
-        : projects.filter((project) => getProjectOwnerId(project.id) === workspaceOwnerId);
-    const query = search.trim().toLowerCase();
-    if (!query) return owned;
-    return owned.filter(
-      (p) =>
-        p.name.toLowerCase().includes(query) ||
-        p.projectId.toLowerCase().includes(query),
-    );
-  }, [projects, search, workspaceOwnerId, hideMyProjects, isMine]);
+  const workspaceStandalone = useMemo(() => {
+    if (hideMyProjects && isMine) return [];
+    return projects.filter((project) => getProjectOwnerId(project.id) === workspaceOwnerId);
+  }, [projects, workspaceOwnerId, hideMyProjects, isMine]);
 
-  const showParent = useMemo(() => {
+  const parentInWorkspace = useMemo(() => {
     if (hideMyProjects && isMine) return false;
-    if (getProjectOwnerId(MOCK_MULTI_COUNTRY_PARENT.id) !== workspaceOwnerId) return false;
+    return getProjectOwnerId(MOCK_MULTI_COUNTRY_PARENT.id) === workspaceOwnerId;
+  }, [workspaceOwnerId, hideMyProjects, isMine]);
+
+  const matchesProjectFilters = (
+    name: string,
+    projectId: string,
+    projectType: SpecializedSampleProjectType,
+    createdAt: string,
+    extraSearchText = '',
+  ) => {
+    if (projectTypeFilter !== 'all' && projectType !== projectTypeFilter) return false;
+    if (!projectInDateRange(createdAt, dateRange)) return false;
     const query = search.trim().toLowerCase();
     if (!query) return true;
     return (
-      MOCK_MULTI_COUNTRY_PARENT.name.toLowerCase().includes(query) ||
-      MOCK_MULTI_COUNTRY_PARENT.projectId.toLowerCase().includes(query) ||
-      multiChildren.some(
-        (c) =>
-          c.name.toLowerCase().includes(query) ||
-          c.projectId.toLowerCase().includes(query),
-      )
+      name.toLowerCase().includes(query) ||
+      projectId.toLowerCase().includes(query) ||
+      extraSearchText.toLowerCase().includes(query)
     );
-  }, [search, multiChildren, workspaceOwnerId, hideMyProjects, isMine]);
+  };
+
+  const filteredStandalone = useMemo(() => {
+    return workspaceStandalone.filter((project) =>
+      matchesProjectFilters(project.name, project.projectId, project.projectType, project.createdAt),
+    );
+  }, [workspaceStandalone, search, projectTypeFilter, dateRange]);
+
+  const showParent = useMemo(() => {
+    if (!parentInWorkspace) return false;
+    const childSearch = multiChildren.map((child) => `${child.name} ${child.projectId}`).join(' ');
+    return matchesProjectFilters(
+      MOCK_MULTI_COUNTRY_PARENT.name,
+      MOCK_MULTI_COUNTRY_PARENT.projectId,
+      parentProjectType,
+      parentCreatedAt,
+      childSearch,
+    );
+  }, [parentInWorkspace, multiChildren, search, projectTypeFilter, dateRange, parentProjectType, parentCreatedAt]);
 
   const visibleChildRows = useMemo(() => {
     if (!showParent || !expandedParents.has(MOCK_MULTI_COUNTRY_PARENT.id)) return [];
-    return multiChildren.map((child) => childToRow(child, MOCK_MULTI_COUNTRY_PARENT.id));
-  }, [showParent, expandedParents, multiChildren]);
+    return multiChildren.map((child) =>
+      childToRow(child, MOCK_MULTI_COUNTRY_PARENT.id, parentProjectType),
+    );
+  }, [showParent, expandedParents, multiChildren, parentProjectType]);
 
   const visibleRowIds = useMemo(() => {
     const ids: string[] = [];
@@ -727,6 +815,7 @@ export function GroupedProjectsTable() {
       name: project.name,
       projectId: project.projectId,
       href: `/projects/${project.id}`,
+      projectType: project.projectType,
       status: project.status,
       progressPercent: project.progressPercent,
       completesCurrent: project.completesCurrent,
@@ -867,6 +956,7 @@ export function GroupedProjectsTable() {
     name: MOCK_MULTI_COUNTRY_PARENT.name,
     projectId: MOCK_MULTI_COUNTRY_PARENT.projectId,
     href: `/projects/${MOCK_MULTI_COUNTRY_PARENT.id}`,
+    projectType: parentProjectType,
     status: parentStatus,
     progressPercent: parentMetrics.progressPercent,
     completesCurrent: parentMetrics.totalCollected,
@@ -892,7 +982,10 @@ export function GroupedProjectsTable() {
   const heading = workspaceHeading(isMine, owner.name);
   const description = workspaceDescription(isMine, owner.name);
   const hasRows = showParent || filteredStandalone.length > 0;
-  const searched = search.trim().length > 0;
+  const hasWorkspaceRows = parentInWorkspace || workspaceStandalone.length > 0;
+  const filtersActive =
+    search.trim().length > 0 || projectTypeFilter !== 'all' || Boolean(dateRange?.from);
+  const searched = filtersActive;
 
   const demoSelect = (
     <WuSelect
@@ -962,20 +1055,56 @@ export function GroupedProjectsTable() {
         }
       />
 
-      {!hasRows && !searched ? null : (
-      <div className="flex justify-start">
-        <WuInput
-          variant="flat"
-          placeholder="Search"
-          Icon={<span className="wm-search text-sm" aria-hidden="true" />}
-          iconPosition="left"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="h-8 w-[160px] !bg-[rgba(0,0,0,0.04)]"
-          aria-label="Search projects"
+      {hasWorkspaceRows || filtersActive ? (
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="w-[16rem] max-w-full shrink-0">
+          <WuInput
+            variant="flat"
+            placeholder="Search"
+            Icon={<span className="wm-search text-sm" aria-hidden="true" />}
+            iconPosition="left"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-8 !bg-[rgba(0,0,0,0.04)]"
+            aria-label="Search"
+          />
+        </div>
+        <WuSelect
+          data={PROJECT_TYPE_FILTER_OPTIONS as unknown as Record<string, unknown>[]}
+          accessorKey={{ value: 'value', label: 'label' }}
+          value={
+            PROJECT_TYPE_FILTER_OPTIONS.find(
+              (option) => option.value === projectTypeFilter,
+            ) as unknown as Record<string, unknown>
+          }
+          onSelect={(item) =>
+            queueMicrotask(() =>
+              setProjectTypeFilter((item as { value: SpecializedSampleProjectType | 'all' }).value),
+            )
+          }
+          variant="outlined"
+          className={FILTER_SELECT_CLASS}
+          aria-label="Project type"
         />
+        <div className="w-[16rem] shrink-0">
+          <WuDateRangePicker
+            variant="outlined"
+            placeholder="Date"
+            value={dateRange}
+            onChange={(range) => {
+              if (!range?.from) {
+                setDateRange(undefined);
+                return;
+              }
+              setDateRange({ from: range.from, to: range.to ?? range.from });
+            }}
+            onReset={() => setDateRange(undefined)}
+            className={FILTER_DATE_CLASS}
+            aria-label="Date"
+          />
+        </div>
       </div>
-      )}
+      ) : null}
 
       {!hasRows ? (
         <div className="rounded-lg border border-[#e0e4e8] bg-white">
@@ -983,14 +1112,14 @@ export function GroupedProjectsTable() {
             icon="wm-folder"
             title={
               searched
-                ? 'No projects match your search.'
+                ? 'No projects match your filters.'
                 : isMine
                   ? 'No projects yet'
                   : 'No projects available'
             }
             description={
               searched
-                ? 'Try a different name or project ID.'
+                ? 'Try a different name, project type, or date.'
                 : isMine
                   ? 'Projects you create will appear here.'
                   : 'There are currently no projects in this workspace.'
@@ -1011,7 +1140,7 @@ export function GroupedProjectsTable() {
         </div>
       ) : (
       <div className="overflow-x-auto rounded-md border border-[#e0e4e8] bg-white">
-        <table className="min-w-[1120px] w-full border-collapse text-sm" aria-label="Specialized sample">
+        <table className="min-w-[1180px] w-full border-collapse text-sm" aria-label="Specialized sample">
           <thead>
             <tr className="bg-[#EEEEEE]">
               <th className={`w-10 ${HEADER_CELL}`}>
@@ -1021,7 +1150,8 @@ export function GroupedProjectsTable() {
                   onChange={toggleSelectAll}
                 />
               </th>
-              <SortableHeader>Project name</SortableHeader>
+              <th className={`w-12 ${HEADER_CELL}`}>Type</th>
+              <SortableHeader className="min-w-[16rem]">Project name</SortableHeader>
               <SortableHeader>Status</SortableHeader>
               <SortableHeader>Progress</SortableHeader>
               <SortableHeader>Completes</SortableHeader>
@@ -1139,7 +1269,7 @@ export function GroupedProjectsTable() {
                   />
                   {expanded &&
                     children.map((child, index) => {
-                      const childRow = topUpChildToRow(child);
+                      const childRow = topUpChildToRow(child, project.projectType);
                       return (
                         <ProjectTableRow
                           key={child.id}

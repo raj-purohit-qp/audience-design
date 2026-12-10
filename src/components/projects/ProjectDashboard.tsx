@@ -392,6 +392,7 @@ export function ProjectDashboard({ project, onPush }: ProjectDashboardProps) {
         <TopUpChildrenSection childrenProjects={project.topUpChildren} />
       )}
 
+      {project.projectType !== 'managed_audience' ? (
       <section>
         <WuHeading size="md" className="mb-4">
           Launch criteria &amp; audience configuration
@@ -486,6 +487,7 @@ export function ProjectDashboard({ project, onPush }: ProjectDashboardProps) {
           </CriteriaCard>
         </div>
       </section>
+      ) : null}
     </DetailPageContent>
   );
 }
