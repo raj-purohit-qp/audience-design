@@ -51,6 +51,7 @@ export function SideNav() {
 
   const isHome = pathname === '/home';
   const isSpecializedSample = pathname === '/projects' || pathname.startsWith('/projects/');
+  const isCreditLogs = pathname === '/credit-logs' || pathname.startsWith('/credit-logs/');
   const isMambaDashboard = pathname.startsWith('/mamba/dashboard');
   const isMambaRouter = pathname.startsWith('/mamba/router');
   const isMambaRole = pathname.startsWith('/mamba/role');
@@ -75,6 +76,9 @@ export function SideNav() {
         <WuSidebarGroup label="Audience">
           <WuSidebarItem Icon={<NavIcon name="wm-chat-bubble" />} isActive={isSpecializedSample}>
             <Link href="/projects">Specialized sample</Link>
+          </WuSidebarItem>
+          <WuSidebarItem Icon={<NavIcon name="wm-account-balance-wallet" />} isActive={isCreditLogs}>
+            <Link href="/credit-logs">Credit Logs</Link>
           </WuSidebarItem>
           <WuSidebarItem Icon={<NavIcon name="wm-forum" />}>
             <button type="button" className="w-full text-left" onClick={comingSoon('Instant answers')}>
