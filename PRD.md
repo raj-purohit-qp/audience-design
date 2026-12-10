@@ -75,7 +75,7 @@ Home has two states:
 - **Uber admin home:** **Pending requests** table first, then Search, then **Organization detail** for the Uber admin’s own account.
 - **Other org / View request:** Full org Panel settings with proposed draft values, comment/docs, and Request log.
 - **Organization detail** table (Users-style): Org ID, Org name, User email, License, Account manager.
-- **Settings tabs (in order):** Specialized sample → **B2B** → Instant answers → **Multi-source launch**.
+- **Settings tabs (in order):** Specialized sample → **B2B** → Instant answers → **Multi-source launch** → **Notifications**.
 **Actions:** Search by Organization ID (both roles), Submit for approval (Admin), View request / Approve from inbox (Uber admin), Save changes / Reject request with required reason (Uber admin on a pending request).
 
 #### Access & approval
@@ -408,7 +408,7 @@ Same process for Admin and Audience PM: search a client account, then enter the 
 - Status control sits top-right, aligned with the ticket name, as a WickUI secondary button with a border (same 10.5rem size as the tickets-table status control). Changing status activates the fields for that step; Close / Cancel are options in this dropdown, not page buttons.
 - Bid → Quote submitted (Audience PM): activates Buying CPI and Comments, and replaces **Save changes** with **Submit**. Submitting the quote claims an unclaimed ticket. Those fields are inactive for Admin. Audience PM can edit ticket fields at every stage (bid through live, including closed and cancelled): project name, responses, survey length, field time, sample criteria, survey link, and any quote, win, or live fields already on the ticket.
 - Quote submitted → Win (Admin or Audience PM): activates Selling CPI, Comments, and contract upload.
-- Win → Live (Audience PM): choose **Go live with** **Router** or **QuestionPro survey**. **Router** links an existing router from `/mamba/router` and uses that router’s masked QuestionPro redirects as the ticket’s single source of redirects (no survey mapping). **QuestionPro survey** activates **Vendors** (multi-select with **+ Add new** at the top so the PM can add a vendor and select more than one). **+ Add new** collects the vendor name plus that vendor’s four redirect links (Complete, Terminate, OverQuota, Quality terminate). The Add vendor modal notes to enter only the vendor redirect URL with the vendor’s variable used to pass IDs, and not the QuestionPro variable (for example enter `https://spectrumsurveys.com/surveydone?st=21&transaction_id`, not `https://spectrumsurveys.com/surveydone?st=21&transaction_id=${custom1}`). Also activates survey link with **Select survey** beside it, assumed IR and assumed LOI (3-digit fields), vendor-side project ID, mandatory **Project mapping** and **Respondent mapping** dropdowns (`custom1`–`custom50`), and the system-generated 4-digit **Project ID** shown next to the Project mapping name with a copy icon. After submit, the ticket shows the survey URL with the selected **Project mapping** custom variable set to the 4-digit Project ID and the **Respondent mapping** custom variable appended with no QuestionPro variable (for example `https://questionpro.com/t/AOu1sZBARmu?custom3=1234&custom1`), plus four project redirect links (Complete `st=21`, Terminate `st=17`, OverQuota `st=18`, Quality terminate `st=20`) in the form `https://audience-api.questionpro.com/webhook/ps-redirect?st=21&transaction_id=${ext_ref}`, plus each added vendor’s redirect links. A secondary **Post** button sits next to **Redirect links**; the Audience PM uses it to post those four project redirects under the selected survey’s Finish options. Live auto-creates an Audience project under the client account.
+- Win → Live (Audience PM): choose **Go live with** **QuestionPro survey** (default) or **Router**. **Router** links an existing router from `/mamba/router` and uses that router’s masked QuestionPro redirects as the ticket’s single source of redirects (no survey mapping). **QuestionPro survey** activates **Vendors** (multi-select with **+ Add new** at the top so the PM can add a vendor and select more than one). **+ Add new** collects the vendor name plus that vendor’s four redirect links (Complete, Terminate, OverQuota, Quality terminate). The Add vendor modal notes to enter only the vendor redirect URL with the vendor’s variable used to pass IDs, and not the QuestionPro variable (for example enter `https://spectrumsurveys.com/surveydone?st=21&transaction_id`, not `https://spectrumsurveys.com/surveydone?st=21&transaction_id=${custom1}`). Also activates survey link with **Select survey** beside it, assumed IR and assumed LOI (3-digit fields), vendor-side project ID, mandatory **Project mapping** and **Respondent mapping** dropdowns (`custom1`–`custom50`), and the system-generated 4-digit **Project ID** shown next to the Project mapping name with a copy icon. After submit, the ticket shows the survey URL with the selected **Project mapping** custom variable set to the 4-digit Project ID and the **Respondent mapping** custom variable appended with no QuestionPro variable (for example `https://questionpro.com/t/AOu1sZBARmu?custom3=1234&custom1`), plus four project redirect links (Complete `st=21`, Terminate `st=17`, OverQuota `st=18`, Quality terminate `st=20`) in the form `https://audience-api.questionpro.com/webhook/ps-redirect?st=21&transaction_id=${ext_ref}`, plus each added vendor’s redirect links. A secondary **Post** button sits next to **Redirect links**; the Audience PM uses it to post those four project redirects under the selected survey’s Finish options. Live auto-creates an Audience project under the client account.
 - Close (Audience PM): the PM must confirm **Responses collected**, **Total cost**, and **Credits to deduct** from the client account. Defaults are always calculated from buying CPI, selling CPI, and responses already collected (total cost = buying CPI × responses; credits = selling CPI × responses). Changing responses collected recalculates cost and credits. The PM can edit the figures, then **Submit closure**. Cancelled tickets do not require this confirmation.
 - Invalid transitions show an error naming the actor and required state.
 - **Activity log** records edits, claims, transitions, and emails in a dated timeline. Comments appear on the right of that activity: sample-criteria comments from bid creation (and bid edits), plus comments entered during a status change (quote, win, close/cancel).
@@ -444,10 +444,41 @@ Bar and pie charts plus tables. Profit fields are visible to every Admin-platfor
 
 **Router projects:** **Create router** collects router name, a panel dropdown (active panels only), and optional notes. Saving generates a project-specific masked QuestionPro redirect set (`https://audience-api.questionpro.com/webhook/router?rid={RT-code}&st=21|17|18|20`) for the four outcomes. **View links** copies the masked set for client share. The same panel can power many routers. Each router gets its own masked set. A router can be linked to one Mamba ticket.
 
-**Ticket linking:** On Create Mamba (Live) or Win → Live, the Audience PM can **Go live with Router** and pick a router instead of the QuestionPro survey mapping process. The ticket stores the router, shows the masked redirects, and does not create a specialized-sample project or post Finish options. Mapping Live remains available for QuestionPro-hosted surveys.
+**Ticket linking:** On Create Mamba (Live) or Win → Live, **Go live with** defaults to **QuestionPro survey**. The Audience PM can instead choose **Router** and pick a router instead of the QuestionPro survey mapping process. The ticket stores the router, shows the masked redirects, and does not create a specialized-sample project or post Finish options. Mapping Live remains available for QuestionPro-hosted surveys.
 
 ### Role
 **URL:** `/mamba/role`
 **Purpose:** Add or remove the Project manager role.
 List of people who have the Project manager role, with search. **Add project manager** opens a modal for name and email. **Remove** asks for confirmation, then drops that person from the role. Existing ticket assignments stay on the ticket.
+
+### Settings
+**URL:** `/settings`
+**Nav label:** Settings (sidebar footer, below Panel settings)
+**Page heading:** Settings
+**Purpose:** User-level defaults for Specialized sample and Instant answers, plus the client Notification centre.
+**Layout:** Page header **Settings**. Tabs in order: **Specialized sample** (default) → **Instant answers** → **Notification centre**.
+
+**Specialized sample:** Card **Default settings**. Fields in order: **Country**, **Required responses in count**, **IR in percentage**, **Completion in days**, **Custom variable** (Custom1–Custom5). **Save** persists. **Reset** discards unsaved edits.
+
+**Instant answers:** Two cards, matching the current Settings layout. Left **Survey creation defaults** — **Default survey location**, **Default country**, **Default question type**, **Default number of responses** (10 / 100 / 300 / 600 / 1000 plus custom). **Save** / **Reset**. Right **Slack integration** — Instant answers Slack copy and **Add to Slack** (becomes **Disconnect Slack** when connected).
+
+**Notification centre:** Client-facing email event toggles. Groups: **Managed services** then **Specialized sample**. **Turn all on** / **Turn all off** per group. Turning an event off suppresses email to the client for that event. Internal stakeholder emails (AM / PM / CSM / Sample Projects alias) are not suppressed here.
+**Client-togglable events:**
+- MS-4C Managed project went Live (with monitor link)
+- MS-5C Managed project Closed
+- SS-1 Specialized Sample launched
+- SS-3 Struggle escalation to client
+- SS-4 IR Management alert
+- SS-5 Project closed summary
+- SS-6 Reconciliation submitted
+- SS-7 Progress milestones (25/50/75/100)
+- SS-8 Live > 30 days reminder
+Defaults: all on. Toggles save immediately.
+
+### Panel notification settings
+**URL:** `/admin/panel-settings` tab **Notifications**
+**Purpose:** Account-level email notification toggles for AMs and admins. Per-event, not a global mute. Independent of pricing approval.
+**Layout:** Groups **Managed services** then **Specialized sample**. Each event shows To / CC routing and a toggle. **Turn all on** / **Turn all off** per group.
+Does not require Uber admin approval. Client Notification Center can still mute client-facing emails.
+**Events:** MS-1 through MS-5C and SS-1 through SS-8.
 

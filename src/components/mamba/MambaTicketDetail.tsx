@@ -296,7 +296,7 @@ export function MambaTicketDetail() {
   const [projectMapping, setProjectMapping] = useState('');
   const [respondentMapping, setRespondentMapping] = useState('');
   const [projectPin, setProjectPin] = useState('');
-  const [livePath, setLivePath] = useState<MambaLivePath>('router');
+  const [livePath, setLivePath] = useState<MambaLivePath>('mapping');
   const [routerId, setRouterId] = useState('');
   const [intentStatus, setIntentStatus] = useState<MambaStatus | null>(null);
   const [closeResponses, setCloseResponses] = useState('');
@@ -335,7 +335,7 @@ export function MambaTicketDetail() {
     setProjectMapping(found.projectMapping ?? '');
     setRespondentMapping(found.respondentMapping ?? '');
     setProjectPin(found.projectPin ?? mambaProjectPinForTicket(found.id));
-    setLivePath(found.livePath === 'mapping' ? 'mapping' : 'router');
+    setLivePath(found.livePath === 'router' ? 'router' : 'mapping');
     setRouterId(found.routerId ?? '');
     const closeDefaults = defaultMambaCloseValues(found);
     setCloseResponses(String(closeDefaults.responsesCollected));

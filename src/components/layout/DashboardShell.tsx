@@ -67,6 +67,9 @@ function useHeaderBreadcrumb(): { parentHref: string; parentLabel: string; curre
   if (pathname.startsWith('/mamba/role')) {
     return { parentHref: '/mamba', parentLabel: 'Mamba', currentName: 'Role' };
   }
+  if (pathname === '/settings' || pathname.startsWith('/settings/')) {
+    return { parentHref: '/home', parentLabel: 'Audience', currentName: 'Settings' };
+  }
   if (ticketName) {
     return { parentHref: '/mamba', parentLabel: 'Mamba', currentName: ticketName };
   }

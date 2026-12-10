@@ -117,7 +117,7 @@ const MambaStatusChangeModalInner = dynamic(
         const [projectMapping, setProjectMapping] = useState('');
         const [respondentMapping, setRespondentMapping] = useState('');
         const [projectPin, setProjectPin] = useState('');
-        const [livePath, setLivePath] = useState<MambaLivePath>('router');
+        const [livePath, setLivePath] = useState<MambaLivePath>('mapping');
         const [routerId, setRouterId] = useState('');
         const [comment, setComment] = useState('');
         const [closeResponses, setCloseResponses] = useState('');
@@ -139,7 +139,7 @@ const MambaStatusChangeModalInner = dynamic(
           setProjectMapping(ticket.projectMapping ?? '');
           setRespondentMapping(ticket.respondentMapping ?? '');
           setProjectPin(ticket.projectPin ?? mambaProjectPinForTicket(ticket.id));
-          setLivePath(ticket.livePath ?? 'router');
+          setLivePath(ticket.livePath === 'router' ? 'router' : 'mapping');
           setRouterId(ticket.routerId ?? '');
           setComment('');
           const closeDefaults = defaultMambaCloseValues(ticket);

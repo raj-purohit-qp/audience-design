@@ -73,7 +73,7 @@ export function CreateMambaBidPage() {
   const [projectMapping, setProjectMapping] = useState('');
   const [respondentMapping, setRespondentMapping] = useState('');
   const [projectPin, setProjectPin] = useState('');
-  const [livePath, setLivePath] = useState<MambaLivePath>('router');
+  const [livePath, setLivePath] = useState<MambaLivePath>('mapping');
   const [routerId, setRouterId] = useState('');
   const [submitting, setSubmitting] = useState(false);
 

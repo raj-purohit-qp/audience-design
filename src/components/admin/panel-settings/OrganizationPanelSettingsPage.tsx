@@ -10,6 +10,7 @@ import { PanelSettingsFields } from '@/components/admin/panel-settings/PanelSett
 import { SpecializedSampleFields } from '@/components/admin/panel-settings/SpecializedSampleFields';
 import { B2BPricingFields } from '@/components/admin/panel-settings/B2BPricingFields';
 import { MultiSourceLaunchFields } from '@/components/admin/panel-settings/MultiSourceLaunchFields';
+import { PanelNotificationSettings } from '@/components/admin/panel-settings/PanelNotificationSettings';
 import { PricingPreview } from '@/components/admin/panel-settings/PricingPreview';
 import { ApprovalRequestNotes } from '@/components/admin/panel-settings/ApprovalRequestNotes';
 import { RequestLogSection } from '@/components/admin/panel-settings/RequestLogSection';
@@ -580,6 +581,11 @@ export function OrganizationPanelSettingsPage() {
             />
           </div>
         ),
+      },
+      {
+        value: 'notifications',
+        Trigger: 'Notifications',
+        Content: <PanelNotificationSettings orgId={settings.orgId} />,
       },
     ];
   }, [

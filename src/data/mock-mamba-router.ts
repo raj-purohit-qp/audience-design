@@ -30,8 +30,8 @@ export interface MambaRouterProject {
 }
 
 export const MAMBA_LIVE_PATH_OPTIONS: { value: MambaLivePath; label: string }[] = [
-  { value: 'router', label: 'Router' },
   { value: 'mapping', label: 'QuestionPro survey' },
+  { value: 'router', label: 'Router' },
 ];
 
 export const MAMBA_PANEL_STATUS_OPTIONS: { value: MambaPanelStatus | 'all'; label: string }[] = [

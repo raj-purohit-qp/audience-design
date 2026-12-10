@@ -58,6 +58,7 @@ export function SideNav() {
     pathname === '/mamba' ||
     (pathname.startsWith('/mamba/') && !isMambaDashboard && !isMambaRouter && !isMambaRole);
   const isPanelSettings = pathname.startsWith('/admin/panel-settings');
+  const isSettings = pathname === '/settings' || pathname.startsWith('/settings/');
 
   const comingSoon = (label: string) => () =>
     showToast({ message: `${label} coming soon`, variant: 'success' });
@@ -110,10 +111,8 @@ export function SideNav() {
         <WuSidebarItem Icon={<PanelSettingsIcon />} isActive={isPanelSettings}>
           <Link href="/admin/panel-settings">Panel settings</Link>
         </WuSidebarItem>
-        <WuSidebarItem Icon={<NavIcon name="wm-settings" />}>
-          <button type="button" className="w-full text-left" onClick={comingSoon('Settings')}>
-            Settings
-          </button>
+        <WuSidebarItem Icon={<NavIcon name="wm-settings" />} isActive={isSettings}>
+          <Link href="/settings">Settings</Link>
         </WuSidebarItem>
       </WuSidebarFooter>
     </>
