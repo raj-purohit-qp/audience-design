@@ -490,6 +490,7 @@ export function MultiCountryOverviewTab({
         />
       )}
 
+      {project.projectType !== 'managed_audience' ? (
       <section>
         <WuHeading size="md" className="mb-4">
           Launch criteria &amp; audience configuration
@@ -570,6 +571,7 @@ export function MultiCountryOverviewTab({
           </CriteriaCard>
         </div>
       </section>
+      ) : null}
     </DetailPageContent>
   );
 }

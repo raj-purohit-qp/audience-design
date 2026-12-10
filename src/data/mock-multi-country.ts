@@ -1,4 +1,5 @@
 import type { CountryOption } from './mock-project-create';
+import type { SpecializedSampleProjectType } from './mock-audience-projects';
 
 // ─────────────────────────────────────────────────────────────
 //  Multi-Country Launch — mock data & helpers
@@ -68,6 +69,8 @@ export interface MultiCountryProjectDetail {
   name: string;
   isMultiCountry: true;
   status: 'Draft' | 'Live' | 'Paused' | 'Soft-launched' | 'Closed' | 'Bid';
+  projectType?: SpecializedSampleProjectType;
+  createdAt?: string;
   client: string;
   dueDate: string;
   launchDate?: string;
@@ -277,6 +280,8 @@ export const MOCK_MULTI_COUNTRY_PARENT: MultiCountryProjectDetail = {
   name: 'Brand Tracker 2026',
   isMultiCountry: true,
   status: 'Live',
+  projectType: 'self_service',
+  createdAt: '2026-06-01T08:00:00.000Z',
   client: 'Horizon Consumer Brands',
   dueDate: 'Aug 15, 2026',
   launchDate: 'Jun 1, 2026',

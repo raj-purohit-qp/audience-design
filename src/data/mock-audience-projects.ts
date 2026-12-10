@@ -7,11 +7,29 @@ export type AudienceProjectStatus =
 
 export type AudienceProjectType = 'audience' | 'tracker';
 
+/** Who launched the Specialized sample project. */
+export type SpecializedSampleProjectType = 'self_service' | 'managed_audience';
+
+export const PROJECT_TYPE_LABEL: Record<SpecializedSampleProjectType, string> = {
+  self_service: 'Self service platform',
+  managed_audience: 'Managed Audience',
+};
+
+export const PROJECT_TYPE_FILTER_OPTIONS: {
+  value: SpecializedSampleProjectType | 'all';
+  label: string;
+}[] = [
+  { value: 'all', label: 'All project types' },
+  { value: 'self_service', label: 'Self service platform' },
+  { value: 'managed_audience', label: 'Managed Audience' },
+];
+
 export interface AudienceProject {
   id: string;
   projectId: string;
   name: string;
   type: AudienceProjectType;
+  projectType: SpecializedSampleProjectType;
   status: AudienceProjectStatus;
   progressPercent: number;
   completesCurrent: number;
@@ -20,6 +38,8 @@ export interface AudienceProject {
   currentIr: number;
   currentCost: number;
   projectCost: number;
+  /** ISO created date — used by the Specialized sample date filter */
+  createdAt: string;
   /** Consecutive pushes at the current CPI (max 2 before Same CPI is locked) */
   sameCpiPushCount?: number;
 }
@@ -69,7 +89,9 @@ export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
     projectId: 'QP-W18873',
     name: 'US Customer Experience Study Q2 2026',
     type: 'audience',
+    projectType: 'self_service',
     status: 'Closed',
+    createdAt: '2026-06-02T08:00:00.000Z',
     progressPercent: 100,
     completesCurrent: 500,
     completesTarget: 500,
@@ -83,7 +105,9 @@ export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
     projectId: 'QP-W18874',
     name: 'Healthcare Benefits — Decision Makers US',
     type: 'audience',
+    projectType: 'managed_audience',
     status: 'Live',
+    createdAt: '2026-11-18T14:20:00.000Z',
     progressPercent: 62,
     completesCurrent: 310,
     completesTarget: 500,
@@ -98,7 +122,9 @@ export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
     projectId: 'QP-W18875',
     name: 'Streaming Subscribers Brand Tracker Wave 2',
     type: 'audience',
+    projectType: 'self_service',
     status: 'Soft-launched',
+    createdAt: '2026-10-12T09:15:00.000Z',
     progressPercent: 12,
     completesCurrent: 96,
     completesTarget: 800,
@@ -112,7 +138,9 @@ export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
     projectId: 'QP-W18876',
     name: 'Auto Insurance Shoppers — National Panel',
     type: 'audience',
+    projectType: 'managed_audience',
     status: 'Paused',
+    createdAt: '2026-09-22T11:40:00.000Z',
     progressPercent: 34,
     completesCurrent: 170,
     completesTarget: 500,
@@ -126,7 +154,9 @@ export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
     projectId: 'QP-W18877',
     name: 'SMB Payroll Software Evaluation',
     type: 'audience',
+    projectType: 'self_service',
     status: 'Bid',
+    createdAt: '2026-12-04T16:05:00.000Z',
     progressPercent: 0,
     completesCurrent: 0,
     completesTarget: 350,
@@ -140,7 +170,9 @@ export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
     projectId: 'QP-W18878',
     name: 'Gamers — Xbox UK',
     type: 'audience',
+    projectType: 'self_service',
     status: 'Closed',
+    createdAt: '2026-08-19T10:00:00.000Z',
     progressPercent: 100,
     completesCurrent: 50,
     completesTarget: 50,
@@ -154,7 +186,9 @@ export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
     projectId: 'QP-W18879',
     name: 'Retail Banking Mobile App UX',
     type: 'audience',
+    projectType: 'managed_audience',
     status: 'Live',
+    createdAt: '2026-11-05T13:30:00.000Z',
     progressPercent: 78,
     completesCurrent: 390,
     completesTarget: 500,
@@ -169,7 +203,9 @@ export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
     projectId: 'QP-W18880',
     name: 'CPG Snacking Habits — Gen Z',
     type: 'audience',
+    projectType: 'self_service',
     status: 'Bid',
+    createdAt: '2026-12-06T08:45:00.000Z',
     progressPercent: 0,
     completesCurrent: 0,
     completesTarget: 600,
@@ -183,7 +219,9 @@ export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
     projectId: 'QP-W18881',
     name: 'Enterprise IT Security Decision Makers',
     type: 'audience',
+    projectType: 'managed_audience',
     status: 'Soft-launched',
+    createdAt: '2026-10-28T15:10:00.000Z',
     progressPercent: 8,
     completesCurrent: 40,
     completesTarget: 500,
@@ -197,7 +235,9 @@ export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
     projectId: 'QP-W18882',
     name: 'Travel Loyalty Program Satisfaction',
     type: 'audience',
+    projectType: 'self_service',
     status: 'Paused',
+    createdAt: '2026-09-08T12:00:00.000Z',
     progressPercent: 45,
     completesCurrent: 225,
     completesTarget: 500,
@@ -211,7 +251,9 @@ export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
     projectId: 'QP-W18883',
     name: 'Telehealth Adoption — Medicare Beneficiaries',
     type: 'audience',
+    projectType: 'self_service',
     status: 'Live',
+    createdAt: '2026-11-21T09:50:00.000Z',
     progressPercent: 91,
     completesCurrent: 455,
     completesTarget: 500,
@@ -226,7 +268,9 @@ export const MOCK_AUDIENCE_PROJECTS: AudienceProject[] = [
     projectId: 'QP-W18884',
     name: 'EV Purchase Intent — California Households with Very Long Project Title for Truncation Testing',
     type: 'audience',
+    projectType: 'self_service',
     status: 'Bid',
+    createdAt: '2026-12-08T11:25:00.000Z',
     progressPercent: 0,
     completesCurrent: 0,
     completesTarget: 400,
@@ -257,4 +301,79 @@ export function isLaunchedAudienceProject(project: AudienceProject): boolean {
 
 export function getLaunchedAudienceProjects(): AudienceProject[] {
   return MOCK_AUDIENCE_PROJECTS.filter(isLaunchedAudienceProject);
+}
+
+/** Map a stored project detail onto the Specialized sample list row shape. */
+export function toAudienceListProject(input: {
+  id: string;
+  projectId: string;
+  name: string;
+  projectType?: SpecializedSampleProjectType;
+  status: string;
+  responses: number;
+  collected: number;
+  costPerInterview: number;
+  totalCost: number;
+  incidenceRate: number;
+  realtimeIR?: number;
+  sameCpiPushCount?: number;
+  createdAt?: string;
+}): AudienceProject {
+  const status: AudienceProjectStatus =
+    input.status === 'Draft' ? 'Bid' : (input.status as AudienceProjectStatus);
+  const target = input.responses;
+  const collected = input.collected;
+  return {
+    id: input.id,
+    projectId: input.projectId,
+    name: input.name,
+    type: 'audience',
+    projectType: input.projectType ?? 'self_service',
+    status,
+    progressPercent: target > 0 ? Math.round((collected / target) * 100) : 0,
+    completesCurrent: collected,
+    completesTarget: target,
+    costPerComplete: input.costPerInterview,
+    currentIr: input.realtimeIR ?? input.incidenceRate,
+    currentCost: Number((collected * input.costPerInterview).toFixed(2)),
+    projectCost: input.totalCost,
+    createdAt: input.createdAt ?? new Date().toISOString(),
+    sameCpiPushCount: input.sameCpiPushCount,
+  };
+}
+
+/** Overlay sessionStorage projects onto the seed list and prepend newly created ones. */
+export function mergeAudienceListWithStored(
+  seed: AudienceProject[],
+  stored: Array<{
+    id: string;
+    projectId: string;
+    name: string;
+    projectType?: SpecializedSampleProjectType;
+    status: string;
+    responses: number;
+    collected: number;
+    costPerInterview: number;
+    totalCost: number;
+    incidenceRate: number;
+    realtimeIR?: number;
+    sameCpiPushCount?: number;
+    createdAt?: string;
+    topUpOfProjectId?: string;
+  }>,
+): AudienceProject[] {
+  const extras: AudienceProject[] = [];
+  const byId = new Map(seed.map((project) => [project.id, { ...project }]));
+
+  stored.forEach((detail) => {
+    if (detail.topUpOfProjectId) return;
+    const mapped = toAudienceListProject(detail);
+    if (byId.has(detail.id)) {
+      byId.set(detail.id, { ...byId.get(detail.id)!, ...mapped, type: 'audience' });
+      return;
+    }
+    extras.push(mapped);
+  });
+
+  return [...extras, ...seed.map((project) => byId.get(project.id)!)];
 }
