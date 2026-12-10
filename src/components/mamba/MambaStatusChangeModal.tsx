@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
+  getMambaDemoRole,
   mambaProjectPinForTicket,
   normalizeMambaVendors,
   type MambaStatus,
@@ -11,12 +12,16 @@ import {
 import { defaultMambaCloseValues } from '@/data/mock-mamba';
 import { MambaCloseFields } from './MambaCloseFields';
 import { MambaLiveMappingFields } from './MambaLiveMappingFields';
+import { MambaLivePathFields } from './MambaLivePathFields';
+import type { MambaLivePath } from '@/data/mock-mamba-router';
 
 export type MambaStatusChangePayload =
   | { status: 'quote_submitted'; buyingCpi: number; quoteComment: string }
   | { status: 'win'; sellingCpi: number; deliverables: string; contractName?: string }
   | {
       status: 'live';
+      livePath: MambaLivePath;
+      routerId?: string;
       vendors: string[];
       surveyLink: string;
       assumedIr: number;
@@ -60,7 +65,7 @@ const COPY: Record<
   },
   live: {
     title: 'Live',
-    description: 'Add vendor details, project mapping, respondent mapping, and the survey link before moving to live',
+    description: 'Link a router, or add vendor details and survey mapping, before moving to live',
     confirm: 'Move to live',
   },
   closed: {
@@ -112,6 +117,8 @@ const MambaStatusChangeModalInner = dynamic(
         const [projectMapping, setProjectMapping] = useState('');
         const [respondentMapping, setRespondentMapping] = useState('');
         const [projectPin, setProjectPin] = useState('');
+        const [livePath, setLivePath] = useState<MambaLivePath>('router');
+        const [routerId, setRouterId] = useState('');
         const [comment, setComment] = useState('');
         const [closeResponses, setCloseResponses] = useState('');
         const [closeTotalCost, setCloseTotalCost] = useState('');
@@ -132,6 +139,8 @@ const MambaStatusChangeModalInner = dynamic(
           setProjectMapping(ticket.projectMapping ?? '');
           setRespondentMapping(ticket.respondentMapping ?? '');
           setProjectPin(ticket.projectPin ?? mambaProjectPinForTicket(ticket.id));
+          setLivePath(ticket.livePath ?? 'router');
+          setRouterId(ticket.routerId ?? '');
           setComment('');
           const closeDefaults = defaultMambaCloseValues(ticket);
           setCloseResponses(String(closeDefaults.responsesCollected));
@@ -156,18 +165,20 @@ const MambaStatusChangeModalInner = dynamic(
             : targetStatus === 'win'
               ? Number.isFinite(parsedSelling) && parsedSelling > 0 && deliverables.trim().length > 0
               : targetStatus === 'live'
-                ? Boolean(
-                    vendors.length > 0 &&
-                      surveyLink.trim() &&
-                      vendorProjectId.trim() &&
-                      projectMapping.trim() &&
-                      respondentMapping.trim() &&
-                      projectPin.trim().length === 4 &&
-                      Number.isFinite(parsedIr) &&
-                      parsedIr > 0 &&
-                      Number.isFinite(parsedLoi) &&
-                      parsedLoi > 0,
-                  )
+                ? livePath === 'router'
+                  ? routerId.length > 0
+                  : Boolean(
+                      vendors.length > 0 &&
+                        surveyLink.trim() &&
+                        vendorProjectId.trim() &&
+                        projectMapping.trim() &&
+                        respondentMapping.trim() &&
+                        projectPin.trim().length === 4 &&
+                        Number.isFinite(parsedIr) &&
+                        parsedIr > 0 &&
+                        Number.isFinite(parsedLoi) &&
+                        parsedLoi > 0,
+                    )
                 : targetStatus === 'closed'
                   ? Number.isInteger(parsedCloseResponses) &&
                     parsedCloseResponses >= 0 &&
@@ -195,6 +206,8 @@ const MambaStatusChangeModalInner = dynamic(
           } else if (targetStatus === 'live') {
             onSubmit({
               status: 'live',
+              livePath,
+              routerId: livePath === 'router' ? routerId : undefined,
               vendors,
               surveyLink: surveyLink.trim(),
               assumedIr: parsedIr,
@@ -301,31 +314,40 @@ const MambaStatusChangeModalInner = dynamic(
               ) : null}
               {targetStatus === 'live' ? (
                 <div className="space-y-3">
-                  <WuInput
-                    Label="Survey link"
-                    labelPosition="top"
-                    variant="outlined"
-                    value={surveyLink}
-                    onChange={(event) => setSurveyLink(event.target.value)}
-                    className="w-full"
-                    placeholder="https://"
-                  />
-                  <MambaLiveMappingFields
-                    assumedIr={assumedIr}
-                    assumedLoi={assumedLoi}
-                    vendors={vendors}
-                    vendorProjectId={vendorProjectId}
-                    projectMapping={projectMapping}
-                    respondentMapping={respondentMapping}
-                    projectPin={projectPin}
-                    surveyLink={surveyLink}
-                    onAssumedIrChange={setAssumedIr}
-                    onAssumedLoiChange={setAssumedLoi}
-                    onVendorsChange={setVendors}
-                    onVendorProjectIdChange={setVendorProjectId}
-                    onProjectMappingChange={setProjectMapping}
-                    onRespondentMappingChange={setRespondentMapping}
-                  />
+                  <MambaLivePathFields
+                    livePath={livePath}
+                    onLivePathChange={setLivePath}
+                    routerId={routerId}
+                    onRouterIdChange={setRouterId}
+                    currentTicketId={ticket?.id}
+                  >
+                    <WuInput
+                      Label="Survey link"
+                      labelPosition="top"
+                      variant="outlined"
+                      value={surveyLink}
+                      onChange={(event) => setSurveyLink(event.target.value)}
+                      className="w-full"
+                      placeholder="https://"
+                    />
+                    <MambaLiveMappingFields
+                      assumedIr={assumedIr}
+                      assumedLoi={assumedLoi}
+                      vendors={vendors}
+                      vendorProjectId={vendorProjectId}
+                      projectMapping={projectMapping}
+                      respondentMapping={respondentMapping}
+                      projectPin={projectPin}
+                      surveyLink={surveyLink}
+                      onAssumedIrChange={setAssumedIr}
+                      onAssumedLoiChange={setAssumedLoi}
+                      onVendorsChange={setVendors}
+                      onVendorProjectIdChange={setVendorProjectId}
+                      onProjectMappingChange={setProjectMapping}
+                      onRespondentMappingChange={setRespondentMapping}
+                      allowRemoveVendor={getMambaDemoRole() === 'pm'}
+                    />
+                  </MambaLivePathFields>
                 </div>
               ) : null}
               {targetStatus === 'closed' ? (

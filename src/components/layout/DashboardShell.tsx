@@ -34,6 +34,7 @@ function useHeaderBreadcrumb(): { parentHref: string; parentLabel: string; curre
       ticketMatch &&
       ticketMatch[1] !== 'create' &&
       ticketMatch[1] !== 'dashboard' &&
+      ticketMatch[1] !== 'router' &&
       ticketMatch[1] !== 'role'
     ) {
       const ticket = getMambaTicket(ticketMatch[1]);
@@ -59,6 +60,9 @@ function useHeaderBreadcrumb(): { parentHref: string; parentLabel: string; curre
   }
   if (pathname.startsWith('/mamba/dashboard')) {
     return { parentHref: '/mamba', parentLabel: 'Mamba', currentName: 'Dashboard' };
+  }
+  if (pathname.startsWith('/mamba/router')) {
+    return { parentHref: '/mamba', parentLabel: 'Mamba', currentName: 'Router' };
   }
   if (pathname.startsWith('/mamba/role')) {
     return { parentHref: '/mamba', parentLabel: 'Mamba', currentName: 'Role' };

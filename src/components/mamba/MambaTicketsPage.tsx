@@ -243,6 +243,8 @@ export function MambaTicketsPage() {
             ? moveMambaLive(
                 ticket.id,
                 {
+                  livePath: payload.livePath,
+                  routerId: payload.routerId,
                   vendors: payload.vendors,
                   surveyLink: payload.surveyLink,
                   assumedIr: payload.assumedIr,

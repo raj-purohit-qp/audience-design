@@ -5,11 +5,15 @@ import dynamic from 'next/dynamic';
 import { useWuShowToast } from '@npm-questionpro/wick-ui-lib';
 import {
   addMambaVendor,
+  listCustomMambaVendors,
   MAMBA_ADD_VENDOR_VALUE,
   MAMBA_REDIRECT_LINK_LABELS,
+  MAMBA_REMOVE_VENDOR_VALUE,
   mambaVendorSelectOptions,
   normalizeMambaVendors,
+  removeMambaVendor,
   type MambaRedirectLinks,
+  type MambaVendorRecord,
 } from '@/data/mock-mamba';
 
 const WuSelect = dynamic(
@@ -151,39 +155,143 @@ export function MambaAddVendorModal(props: MambaAddVendorModalProps) {
   return <MambaAddVendorModalInner {...props} />;
 }
 
+interface MambaRemoveVendorModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRemoved: (vendor: string) => void;
+}
+
+const MambaRemoveVendorModalInner = dynamic(
+  () =>
+    import('@npm-questionpro/wick-ui-lib').then((lib) => {
+      const {
+        WuModal,
+        WuModalHeader,
+        WuModalContent,
+        WuModalFooter,
+        WuModalClose,
+        WuButton,
+      } = lib;
+
+      return function MambaRemoveVendorModalInner({
+        open,
+        onOpenChange,
+        onRemoved,
+      }: MambaRemoveVendorModalProps) {
+        const { showToast } = useWuShowToast();
+        const [vendors, setVendors] = useState<MambaVendorRecord[]>([]);
+
+        useEffect(() => {
+          if (!open) return;
+          setVendors(listCustomMambaVendors());
+        }, [open]);
+
+        function handleRemove(name: string) {
+          const result = removeMambaVendor(name);
+          if (!result.ok) {
+            showToast({ message: result.message, variant: 'error' });
+            return;
+          }
+          setVendors(listCustomMambaVendors());
+          onRemoved(result.vendor);
+          showToast({ message: `${result.vendor} removed.`, variant: 'success' });
+        }
+
+        return (
+          <WuModal open={open} onOpenChange={onOpenChange} variant="action" size="md">
+            <WuModalHeader>Remove vendor</WuModalHeader>
+            <WuModalContent>
+              {vendors.length === 0 ? (
+                <p className="text-sm text-[#54606b]">No custom vendors to remove.</p>
+              ) : (
+                <div className="space-y-2">
+                  {vendors.map((vendor) => (
+                    <div
+                      key={vendor.name}
+                      className="flex items-center justify-between gap-3 rounded-md border border-[#e0e4e8] px-3 py-2"
+                    >
+                      <span className="truncate text-sm text-[#1a2340]">{vendor.name}</span>
+                      <WuButton
+                        variant="outlined"
+                        size="sm"
+                        color="error"
+                        onClick={() => handleRemove(vendor.name)}
+                      >
+                        Remove
+                      </WuButton>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </WuModalContent>
+            <WuModalFooter>
+              <WuModalClose variant="secondary">Done</WuModalClose>
+            </WuModalFooter>
+          </WuModal>
+        );
+      };
+    }),
+  { ssr: false },
+);
+
+export function MambaRemoveVendorModal(props: MambaRemoveVendorModalProps) {
+  return <MambaRemoveVendorModalInner {...props} />;
+}
+
 export function MambaVendorSelect({
   value,
   onChange,
   disabled = false,
   className = 'w-full',
   hideLabel = false,
+  allowRemove = false,
   onRequestAdd,
+  onRequestRemove,
 }: {
   value: string[];
   onChange: (value: string[]) => void;
   disabled?: boolean;
   className?: string;
   hideLabel?: boolean;
+  allowRemove?: boolean;
   onRequestAdd?: () => void;
+  onRequestRemove?: () => void;
 }) {
+  const { showToast } = useWuShowToast();
   const [selectKey, setSelectKey] = useState(0);
   const selectedValues = normalizeMambaVendors(value);
-  const options = mambaVendorSelectOptions();
+  const options = mambaVendorSelectOptions({ allowRemove });
 
   const selected = options.filter(
-    (item) => item.value !== MAMBA_ADD_VENDOR_VALUE && selectedValues.includes(item.value),
+    (item) =>
+      item.value !== MAMBA_ADD_VENDOR_VALUE &&
+      item.value !== MAMBA_REMOVE_VENDOR_VALUE &&
+      selectedValues.includes(item.value),
   ) as unknown as Record<string, unknown>[];
 
   function handleSelect(item: unknown) {
     const items = (Array.isArray(item) ? item : item ? [item] : []) as { value: string }[];
     const requestedAdd = items.some((entry) => entry.value === MAMBA_ADD_VENDOR_VALUE);
+    const requestedRemove = items.some((entry) => entry.value === MAMBA_REMOVE_VENDOR_VALUE);
     const next = normalizeMambaVendors(
-      items.map((entry) => entry.value).filter((entry) => entry !== MAMBA_ADD_VENDOR_VALUE),
+      items
+        .map((entry) => entry.value)
+        .filter((entry) => entry !== MAMBA_ADD_VENDOR_VALUE && entry !== MAMBA_REMOVE_VENDOR_VALUE),
     );
     if (requestedAdd) {
       setSelectKey((key) => key + 1);
       onChange(next);
       onRequestAdd?.();
+      return;
+    }
+    if (requestedRemove) {
+      setSelectKey((key) => key + 1);
+      onChange(next);
+      if (listCustomMambaVendors().length === 0) {
+        showToast({ message: 'No custom vendors to remove.', variant: 'error' });
+        return;
+      }
+      onRequestRemove?.();
       return;
     }
     onChange(next);

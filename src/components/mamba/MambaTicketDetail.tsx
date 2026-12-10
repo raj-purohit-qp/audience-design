@@ -42,6 +42,7 @@ import {
   type MambaStatus,
   type MambaTicket,
 } from '@/data/mock-mamba';
+import { getMambaRouter, type MambaLivePath } from '@/data/mock-mamba-router';
 import {
   FieldLabel,
   MambaCopyField,
@@ -53,6 +54,7 @@ import {
 import { MambaCloseFields } from './MambaCloseFields';
 import { MambaCountrySelect } from './MambaCountrySelect';
 import { MambaLiveMappingFields } from './MambaLiveMappingFields';
+import { MambaLivePathFields } from './MambaLivePathFields';
 import { MambaSurveyFields } from './MambaSurveyFields';
 
 const WuButton = dynamic(
@@ -294,6 +296,8 @@ export function MambaTicketDetail() {
   const [projectMapping, setProjectMapping] = useState('');
   const [respondentMapping, setRespondentMapping] = useState('');
   const [projectPin, setProjectPin] = useState('');
+  const [livePath, setLivePath] = useState<MambaLivePath>('router');
+  const [routerId, setRouterId] = useState('');
   const [intentStatus, setIntentStatus] = useState<MambaStatus | null>(null);
   const [closeResponses, setCloseResponses] = useState('');
   const [closeTotalCost, setCloseTotalCost] = useState('');
@@ -331,6 +335,8 @@ export function MambaTicketDetail() {
     setProjectMapping(found.projectMapping ?? '');
     setRespondentMapping(found.respondentMapping ?? '');
     setProjectPin(found.projectPin ?? mambaProjectPinForTicket(found.id));
+    setLivePath(found.livePath === 'mapping' ? 'mapping' : 'router');
+    setRouterId(found.routerId ?? '');
     const closeDefaults = defaultMambaCloseValues(found);
     setCloseResponses(String(closeDefaults.responsesCollected));
     setCloseTotalCost(closeDefaults.totalCost.toFixed(2));
@@ -461,6 +467,7 @@ export function MambaTicketDetail() {
       Boolean(ticket.projectMapping) ||
       Boolean(ticket.respondentMapping) ||
       Boolean(ticket.vendorProjectId) ||
+      Boolean(ticket.routerId) ||
       Boolean(ticket.redirectLinks));
   const quoteFormOpen = shownStatus === 'quote_submitted' && ticket.status === 'bid';
   const winFormOpen = shownStatus === 'win' && ticket.status === 'quote_submitted';
@@ -481,14 +488,16 @@ export function MambaTicketDetail() {
   const canMoveLive =
     liveFormOpen &&
     !liveFieldsInactive &&
-    vendors.length > 0 &&
-    surveyLink.trim().length > 0 &&
-    vendorProjectId.trim().length > 0 &&
-    projectMapping.trim().length > 0 &&
-    respondentMapping.trim().length > 0 &&
-    projectPin.trim().length === 4 &&
-    Number(assumedIr) > 0 &&
-    Number(assumedLoi) > 0;
+    (livePath === 'router'
+      ? routerId.length > 0
+      : vendors.length > 0 &&
+        surveyLink.trim().length > 0 &&
+        vendorProjectId.trim().length > 0 &&
+        projectMapping.trim().length > 0 &&
+        respondentMapping.trim().length > 0 &&
+        projectPin.trim().length === 4 &&
+        Number(assumedIr) > 0 &&
+        Number(assumedLoi) > 0);
   const parsedCloseResponses = Number(closeResponses);
   const parsedCloseCost = Number(closeTotalCost);
   const parsedCloseCredits = Number(closeCredits);
@@ -545,6 +554,8 @@ export function MambaTicketDetail() {
             : {}),
           ...(pmShowsLive
             ? {
+                livePath,
+                routerId: livePath === 'router' ? routerId : undefined,
                 vendors,
                 assumedIr: Number(assumedIr) > 0 ? Number(assumedIr) : undefined,
                 assumedLoi: Number(assumedLoi) > 0 ? Number(assumedLoi) : undefined,
@@ -587,6 +598,8 @@ export function MambaTicketDetail() {
         moveMambaLive(
           ticket.id,
           {
+            livePath,
+            routerId: livePath === 'router' ? routerId : undefined,
             vendors,
             surveyLink,
             assumedIr: Number(assumedIr),
@@ -808,31 +821,53 @@ export function MambaTicketDetail() {
               ) : null}
               {pmShowsLive ? (
                 <div className="space-y-4">
-                  <MambaLiveMappingFields
-                    assumedIr={assumedIr}
-                    assumedLoi={assumedLoi}
-                    vendors={vendors}
-                    vendorProjectId={vendorProjectId}
-                    projectMapping={projectMapping}
-                    respondentMapping={respondentMapping}
-                    projectPin={projectPin}
-                    surveyLink={surveyLink}
-                    onAssumedIrChange={setAssumedIr}
-                    onAssumedLoiChange={setAssumedLoi}
-                    onVendorsChange={setVendors}
-                    onVendorProjectIdChange={setVendorProjectId}
-                    onProjectMappingChange={setProjectMapping}
-                    onRespondentMappingChange={setRespondentMapping}
-                  />
+                  <MambaLivePathFields
+                    livePath={livePath}
+                    onLivePathChange={setLivePath}
+                    routerId={routerId}
+                    onRouterIdChange={setRouterId}
+                    currentTicketId={ticket.id}
+                  >
+                    <MambaLiveMappingFields
+                      assumedIr={assumedIr}
+                      assumedLoi={assumedLoi}
+                      vendors={vendors}
+                      vendorProjectId={vendorProjectId}
+                      projectMapping={projectMapping}
+                      respondentMapping={respondentMapping}
+                      projectPin={projectPin}
+                      surveyLink={surveyLink}
+                      onAssumedIrChange={setAssumedIr}
+                      onAssumedLoiChange={setAssumedLoi}
+                      onVendorsChange={setVendors}
+                      onVendorProjectIdChange={setVendorProjectId}
+                      onProjectMappingChange={setProjectMapping}
+                      onRespondentMappingChange={setRespondentMapping}
+                      allowRemoveVendor={role === 'pm'}
+                    />
+                  </MambaLivePathFields>
                 </div>
               ) : null}
-              {ticket.redirectLinks || vendorRedirectGroups(ticket.vendors).length > 0 ? (
+              {!(pmShowsLive && livePath === 'router') &&
+              (ticket.redirectLinks || vendorRedirectGroups(ticket.vendors).length > 0) ? (
                 <div className="border-t border-[#eef0f3] pt-5">
                   <MambaRedirectLinksList
+                    title={
+                      ticket.livePath === 'router'
+                        ? 'Masked QuestionPro redirects'
+                        : 'Redirect links'
+                    }
+                    note={
+                      ticket.livePath === 'router'
+                        ? 'Share these with the client for the third-party survey. Panel redirects stay on Router.'
+                        : undefined
+                    }
                     links={ticket.redirectLinks}
-                    vendorGroups={vendorRedirectGroups(ticket.vendors)}
+                    vendorGroups={
+                      ticket.livePath === 'router' ? [] : vendorRedirectGroups(ticket.vendors)
+                    }
                     posted={Boolean(ticket.finishOptionsPostedAt)}
-                    onPost={handlePostFinishOptions}
+                    onPost={ticket.livePath === 'router' ? undefined : handlePostFinishOptions}
                   />
                 </div>
               ) : null}
@@ -895,6 +930,17 @@ export function MambaTicketDetail() {
                   />
                   <DetailField label="NET profit" value={profit != null ? formatCurrency(profit) : undefined} />
                   <DetailField label="Vendors" value={formatMambaVendors(ticket.vendors) || undefined} />
+                  <DetailField
+                    label="Router"
+                    className="sm:col-span-2"
+                    value={
+                      ticket.routerId ? (
+                        <Link href="/mamba/router" className="text-[#1b87e6] hover:underline">
+                          {getMambaRouter(ticket.routerId)?.name ?? ticket.routerId}
+                        </Link>
+                      ) : undefined
+                    }
+                  />
                   <DetailField
                     label="Assumed IR"
                     value={ticket.assumedIr != null ? `${ticket.assumedIr}%` : undefined}
@@ -973,10 +1019,22 @@ export function MambaTicketDetail() {
             {ticket.redirectLinks || vendorRedirectGroups(ticket.vendors).length > 0 ? (
               <div className="mt-6 border-t border-[#eef0f3] pt-5">
                 <MambaRedirectLinksList
+                  title={
+                    ticket.livePath === 'router'
+                      ? 'Masked QuestionPro redirects'
+                      : 'Redirect links'
+                  }
+                  note={
+                    ticket.livePath === 'router'
+                      ? 'Share these with the client for the third-party survey. Panel redirects stay on Router.'
+                      : undefined
+                  }
                   links={ticket.redirectLinks}
-                  vendorGroups={vendorRedirectGroups(ticket.vendors)}
+                  vendorGroups={
+                    ticket.livePath === 'router' ? [] : vendorRedirectGroups(ticket.vendors)
+                  }
                   posted={Boolean(ticket.finishOptionsPostedAt)}
-                  onPost={handlePostFinishOptions}
+                  onPost={ticket.livePath === 'router' ? undefined : handlePostFinishOptions}
                 />
               </div>
             ) : null}
@@ -1065,31 +1123,41 @@ export function MambaTicketDetail() {
           {liveFormOpen ? (
             <div className="mt-6 space-y-4 border-t border-[#eef0f3] pt-5">
               <p className="text-sm font-semibold text-[#1a2340]">Live</p>
-              <MambaSurveyFields
-                surveyLink={surveyLink}
-                onSurveyLinkChange={setSurveyLink}
-                selectedSurveyId={selectedSurveyId}
-                onSurveyIdChange={setSelectedSurveyId}
+              <MambaLivePathFields
+                livePath={livePath}
+                onLivePathChange={setLivePath}
+                routerId={routerId}
+                onRouterIdChange={setRouterId}
+                currentTicketId={ticket.id}
                 disabled={liveFieldsInactive}
-                buttonPosition="right"
-              />
-              <MambaLiveMappingFields
-                assumedIr={assumedIr}
-                assumedLoi={assumedLoi}
-                vendors={vendors}
-                vendorProjectId={vendorProjectId}
-                projectMapping={projectMapping}
-                respondentMapping={respondentMapping}
-                projectPin={projectPin}
-                surveyLink={surveyLink}
-                onAssumedIrChange={setAssumedIr}
-                onAssumedLoiChange={setAssumedLoi}
-                onVendorsChange={setVendors}
-                onVendorProjectIdChange={setVendorProjectId}
-                onProjectMappingChange={setProjectMapping}
-                onRespondentMappingChange={setRespondentMapping}
-                disabled={liveFieldsInactive}
-              />
+              >
+                <MambaSurveyFields
+                  surveyLink={surveyLink}
+                  onSurveyLinkChange={setSurveyLink}
+                  selectedSurveyId={selectedSurveyId}
+                  onSurveyIdChange={setSelectedSurveyId}
+                  disabled={liveFieldsInactive}
+                  buttonPosition="right"
+                />
+                <MambaLiveMappingFields
+                  assumedIr={assumedIr}
+                  assumedLoi={assumedLoi}
+                  vendors={vendors}
+                  vendorProjectId={vendorProjectId}
+                  projectMapping={projectMapping}
+                  respondentMapping={respondentMapping}
+                  projectPin={projectPin}
+                  surveyLink={surveyLink}
+                  onAssumedIrChange={setAssumedIr}
+                  onAssumedLoiChange={setAssumedLoi}
+                  onVendorsChange={setVendors}
+                  onVendorProjectIdChange={setVendorProjectId}
+                  onProjectMappingChange={setProjectMapping}
+                  onRespondentMappingChange={setRespondentMapping}
+                  disabled={liveFieldsInactive}
+                  allowRemoveVendor={role === 'pm'}
+                />
+              </MambaLivePathFields>
             </div>
           ) : null}
 

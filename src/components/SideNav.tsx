@@ -52,10 +52,11 @@ export function SideNav() {
   const isHome = pathname === '/home';
   const isSpecializedSample = pathname === '/projects' || pathname.startsWith('/projects/');
   const isMambaDashboard = pathname.startsWith('/mamba/dashboard');
+  const isMambaRouter = pathname.startsWith('/mamba/router');
   const isMambaRole = pathname.startsWith('/mamba/role');
   const isMamba =
     pathname === '/mamba' ||
-    (pathname.startsWith('/mamba/') && !isMambaDashboard && !isMambaRole);
+    (pathname.startsWith('/mamba/') && !isMambaDashboard && !isMambaRouter && !isMambaRole);
   const isPanelSettings = pathname.startsWith('/admin/panel-settings');
 
   const comingSoon = (label: string) => () =>
@@ -87,6 +88,9 @@ export function SideNav() {
           </WuSidebarItem>
           <WuSidebarItem Icon={<NavIcon name="wm-dashboard" />} isActive={isMambaDashboard}>
             <Link href="/mamba/dashboard">Dashboard</Link>
+          </WuSidebarItem>
+          <WuSidebarItem Icon={<NavIcon name="wm-router" />} isActive={isMambaRouter}>
+            <Link href="/mamba/router">Router</Link>
           </WuSidebarItem>
           <WuSidebarItem Icon={<NavIcon name="wm-person" />} isActive={isMambaRole}>
             <Link href="/mamba/role">Role</Link>

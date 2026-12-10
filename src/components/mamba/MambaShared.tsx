@@ -311,18 +311,22 @@ export function MambaRedirectLinksList({
   vendorGroups = [],
   posted = false,
   onPost,
+  title = 'Redirect links',
+  note,
 }: {
   links?: MambaRedirectLinks;
   vendorGroups?: { vendor: string; links: MambaRedirectLinks }[];
   posted?: boolean;
   onPost?: () => void;
+  title?: string;
+  note?: string;
 }) {
   if (!links && vendorGroups.length === 0) return null;
 
   return (
     <div className="min-w-0 space-y-5 sm:col-span-2 xl:col-span-4">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm font-semibold text-[#1a2340]">Redirect links</p>
+        <p className="text-sm font-semibold text-[#1a2340]">{title}</p>
         {onPost ? (
           <WuButton type="button" variant="secondary" onClick={onPost}>
             Post
@@ -332,6 +336,7 @@ export function MambaRedirectLinksList({
           <span className="text-xs text-[#8c9baa]">Posted to Finish options</span>
         ) : null}
       </div>
+      {note ? <p className="text-sm text-[#54606b]">{note}</p> : null}
       {links ? (
         <div className="space-y-3">
           {vendorGroups.length > 0 ? (

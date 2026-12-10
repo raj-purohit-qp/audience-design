@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { formatMambaProjectId, MAMBA_CUSTOM_VARIABLES } from '@/data/mock-mamba';
 import { MambaLiveSurveyUrlField } from './MambaShared';
-import { MambaAddVendorModal, MambaVendorSelect } from './MambaVendorSelect';
+import { MambaAddVendorModal, MambaRemoveVendorModal, MambaVendorSelect } from './MambaVendorSelect';
 
 const WuSelect = dynamic(
   () => import('@npm-questionpro/wick-ui-lib').then((m) => ({ default: m.WuSelect })),
@@ -87,6 +87,7 @@ export function MambaLiveMappingFields({
   onProjectMappingChange,
   onRespondentMappingChange,
   disabled = false,
+  allowRemoveVendor = false,
 }: {
   assumedIr: string;
   assumedLoi: string;
@@ -103,9 +104,11 @@ export function MambaLiveMappingFields({
   onProjectMappingChange: (value: string) => void;
   onRespondentMappingChange: (value: string) => void;
   disabled?: boolean;
+  allowRemoveVendor?: boolean;
 }) {
   const pin = projectPin ? formatMambaProjectId(projectPin) : '';
   const [addingVendor, setAddingVendor] = useState(false);
+  const [removingVendor, setRemovingVendor] = useState(false);
 
   return (
     <div className="space-y-3">
@@ -135,8 +138,12 @@ export function MambaLiveMappingFields({
           disabled={disabled}
           hideLabel
           className="w-full"
+          allowRemove={allowRemoveVendor}
           onRequestAdd={() => {
             window.setTimeout(() => setAddingVendor(true), 50);
+          }}
+          onRequestRemove={() => {
+            window.setTimeout(() => setRemovingVendor(true), 50);
           }}
         />
       </LiveField>
@@ -181,6 +188,13 @@ export function MambaLiveMappingFields({
       onOpenChange={setAddingVendor}
       onAdded={(vendor) => {
         onVendorsChange([...vendors.filter((item) => item !== vendor), vendor]);
+      }}
+    />
+    <MambaRemoveVendorModal
+      open={removingVendor && !disabled}
+      onOpenChange={setRemovingVendor}
+      onRemoved={(vendor) => {
+        onVendorsChange(vendors.filter((item) => item.toLowerCase() !== vendor.toLowerCase()));
       }}
     />
     </div>

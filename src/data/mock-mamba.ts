@@ -6,6 +6,11 @@ import {
 } from '@/data/audience-project-store';
 import { MOCK_COUNTRIES, type CountryOption } from '@/data/mock-project-create';
 import { MULTI_COUNTRY_CATALOG } from '@/data/mock-multi-country';
+import {
+  attachRouterToTicket,
+  requireActiveRouter,
+  type MambaLivePath,
+} from '@/data/mock-mamba-router';
 
 export type MambaStatus =
   | 'bid'
@@ -91,6 +96,8 @@ export interface MambaTicket {
   projectMapping?: string;
   respondentMapping?: string;
   projectPin?: string;
+  livePath?: MambaLivePath;
+  routerId?: string;
   redirectLinks?: MambaRedirectLinks;
   finishOptionsPostedAt?: string;
   createdBy: MambaActor;
@@ -212,10 +219,16 @@ function countryOptionForCode(code: string): CountryOption {
 }
 
 export const MAMBA_ADD_VENDOR_VALUE = '__add_new__';
+export const MAMBA_REMOVE_VENDOR_VALUE = '__remove__';
 
 export const MAMBA_ADD_VENDOR_OPTION = {
   value: MAMBA_ADD_VENDOR_VALUE,
   label: '+ Add new',
+};
+
+export const MAMBA_REMOVE_VENDOR_OPTION = {
+  value: MAMBA_REMOVE_VENDOR_VALUE,
+  label: '− Remove vendor',
 };
 
 export interface MambaVendorRecord {
@@ -301,8 +314,11 @@ export function listMambaVendors(): { value: string; label: string }[] {
   return [...MAMBA_VENDORS, ...extras];
 }
 
-export function mambaVendorSelectOptions(): { value: string; label: string }[] {
-  return [MAMBA_ADD_VENDOR_OPTION, ...listMambaVendors()];
+export function mambaVendorSelectOptions(options?: {
+  allowRemove?: boolean;
+}): { value: string; label: string }[] {
+  const extras = options?.allowRemove ? [MAMBA_REMOVE_VENDOR_OPTION] : [];
+  return [MAMBA_ADD_VENDOR_OPTION, ...extras, ...listMambaVendors()];
 }
 
 export function getMambaVendorRecord(name: string): MambaVendorRecord | undefined {
@@ -344,13 +360,32 @@ export function addMambaVendor(
   return { ok: true, vendor: trimmed, created: true };
 }
 
+export function listCustomMambaVendors(): MambaVendorRecord[] {
+  return readCustomVendors();
+}
+
+export function removeMambaVendor(
+  name: string,
+): { ok: true; vendor: string } | { ok: false; message: string } {
+  const trimmed = name.trim();
+  if (!trimmed) return { ok: false, message: 'Vendor name is required.' };
+  if (MAMBA_VENDORS.some((item) => item.value.toLowerCase() === trimmed.toLowerCase())) {
+    return { ok: false, message: 'Built-in vendors cannot be removed.' };
+  }
+  const current = readCustomVendors();
+  const existing = current.find((item) => item.name.toLowerCase() === trimmed.toLowerCase());
+  if (!existing) return { ok: false, message: 'Vendor not found.' };
+  writeCustomVendors(current.filter((item) => item.name.toLowerCase() !== trimmed.toLowerCase()));
+  return { ok: true, vendor: existing.name };
+}
+
 export function normalizeMambaVendors(input?: string[] | string | null): string[] {
   const list = Array.isArray(input) ? input : input ? [input] : [];
   const seen = new Set<string>();
   const result: string[] = [];
   for (const item of list) {
     const name = item.trim();
-    if (!name || name === MAMBA_ADD_VENDOR_VALUE) continue;
+    if (!name || name === MAMBA_ADD_VENDOR_VALUE || name === MAMBA_REMOVE_VENDOR_VALUE) continue;
     const key = name.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
@@ -702,7 +737,7 @@ export const MAMBA_CLIENT_ACCOUNTS: MambaClientAccount[] = [
   },
 ];
 
-const TICKETS_KEY = 'mamba-tickets-v13';
+const TICKETS_KEY = 'mamba-tickets-v14';
 const ROLE_KEY = 'mamba-demo-role';
 const ALERTS_KEY = 'mamba-ops-alerts';
 const AUDIENCE_INBOX = 'audience-pm@questionpro.com';
@@ -1494,6 +1529,8 @@ export interface TicketEditPayload extends BidFormPayload {
   projectMapping?: string;
   respondentMapping?: string;
   projectPin?: string;
+  livePath?: MambaLivePath;
+  routerId?: string;
 }
 
 export interface QuotePayload {
@@ -1508,14 +1545,16 @@ export interface WinPayload {
 }
 
 export interface LivePayload {
-  vendors: string[];
-  surveyLink: string;
-  assumedIr: number;
-  assumedLoi: number;
-  vendorProjectId: string;
-  projectMapping: string;
-  respondentMapping: string;
-  projectPin: string;
+  livePath?: MambaLivePath;
+  routerId?: string;
+  vendors?: string[];
+  surveyLink?: string;
+  assumedIr?: number;
+  assumedLoi?: number;
+  vendorProjectId?: string;
+  projectMapping?: string;
+  respondentMapping?: string;
+  projectPin?: string;
 }
 
 export interface CreateMambaPayload extends TicketEditPayload {
@@ -1598,7 +1637,8 @@ export function createMambaTicket(payload: CreateMambaPayload, actor: MambaActor
     if (!payload.sellingCpi || payload.sellingCpi <= 0) return fail('Selling CPI is required.');
     if (!payload.deliverables?.trim()) return fail('Deliverables are required.');
   }
-  if (needsLive) {
+  const liveViaRouter = needsLive && payload.livePath === 'router';
+  if (needsLive && !liveViaRouter) {
     if (!normalizeMambaVendors(payload.vendors).length) return fail('At least one vendor is required.');
     if (!payload.surveyLink?.trim()) return fail('Survey link is required.');
     if (!payload.assumedIr || payload.assumedIr <= 0) return fail('Assumed IR is required.');
@@ -1607,6 +1647,8 @@ export function createMambaTicket(payload: CreateMambaPayload, actor: MambaActor
     if (!payload.projectMapping?.trim()) return fail('Project mapping is required.');
     if (!payload.respondentMapping?.trim()) return fail('Respondent mapping is required.');
   }
+  const routerReady = liveViaRouter ? requireActiveRouter(payload.routerId) : null;
+  if (routerReady && !routerReady.ok) return fail(routerReady.message);
 
   const tickets = readTickets();
   const createdAt = nowIso();
@@ -1629,16 +1671,23 @@ export function createMambaTicket(payload: CreateMambaPayload, actor: MambaActor
     sellingCpi: needsWin ? payload.sellingCpi : undefined,
     deliverables: needsWin ? payload.deliverables?.trim() : undefined,
     contract: needsWin ? payload.contract : undefined,
-    vendors: needsLive ? normalizeMambaVendors(payload.vendors) : undefined,
-    assumedIr: needsLive ? payload.assumedIr : undefined,
-    assumedLoi: needsLive ? payload.assumedLoi : undefined,
-    vendorProjectId: needsLive ? payload.vendorProjectId?.trim() : undefined,
-    projectMapping: needsLive ? payload.projectMapping?.trim() : undefined,
-    respondentMapping: needsLive ? payload.respondentMapping?.trim() : undefined,
-    projectPin: needsLive
-      ? formatMambaProjectId(payload.projectPin?.trim() || generateMambaProjectPin())
-      : undefined,
-    redirectLinks: needsLive ? buildMambaRedirectLinks() : undefined,
+    vendors: needsLive && !liveViaRouter ? normalizeMambaVendors(payload.vendors) : undefined,
+    assumedIr: needsLive && !liveViaRouter ? payload.assumedIr : undefined,
+    assumedLoi: needsLive && !liveViaRouter ? payload.assumedLoi : undefined,
+    vendorProjectId: needsLive && !liveViaRouter ? payload.vendorProjectId?.trim() : undefined,
+    projectMapping: needsLive && !liveViaRouter ? payload.projectMapping?.trim() : undefined,
+    respondentMapping: needsLive && !liveViaRouter ? payload.respondentMapping?.trim() : undefined,
+    projectPin:
+      needsLive && !liveViaRouter
+        ? formatMambaProjectId(payload.projectPin?.trim() || generateMambaProjectPin())
+        : undefined,
+    livePath: needsLive ? (liveViaRouter ? 'router' : 'mapping') : undefined,
+    routerId: liveViaRouter && routerReady?.ok ? routerReady.item.id : undefined,
+    redirectLinks: liveViaRouter && routerReady?.ok
+      ? routerReady.item.maskedRedirects
+      : needsLive
+        ? buildMambaRedirectLinks()
+        : undefined,
     createdBy: actor,
     claimedBy: actor.role === 'pm' && status !== 'bid' ? actor : undefined,
     createdAt,
@@ -1656,7 +1705,17 @@ export function createMambaTicket(payload: CreateMambaPayload, actor: MambaActor
     emailTo = AUDIENCE_INBOX;
   }
 
-  if (needsLive) {
+  if (needsLive && liveViaRouter && routerReady?.ok) {
+    const linked = attachRouterToTicket(routerReady.item.id, {
+      id: ticket.id,
+      ticketId: ticket.ticketId,
+      projectName: ticket.projectName,
+    });
+    if (!linked.ok) return fail(linked.message);
+    ticket = { ...ticket, routerId: linked.item.id, redirectLinks: linked.item.maskedRedirects };
+    detail = `Created in live with router ${linked.item.name}. Masked QuestionPro redirects are ready to share with the client.`;
+    toast = `Ticket created in live and linked to ${linked.item.name}.`;
+  } else if (needsLive) {
     const project = createLinkedProject(ticket);
     ticket = {
       ...ticket,
@@ -1769,6 +1828,19 @@ export function editMambaTicket(
     }
     if (payload.projectPin != null && payload.projectPin.trim()) {
       next.projectPin = formatMambaProjectId(payload.projectPin);
+    }
+    if (payload.livePath === 'router' && payload.routerId) {
+      const routerReady = requireActiveRouter(payload.routerId);
+      if (!routerReady.ok) return fail(routerReady.message);
+      const linked = attachRouterToTicket(routerReady.item.id, {
+        id: ticket.id,
+        ticketId: ticket.ticketId,
+        projectName: payload.projectName.trim() || ticket.projectName,
+      });
+      if (!linked.ok) return fail(linked.message);
+      next.livePath = 'router';
+      next.routerId = linked.item.id;
+      next.redirectLinks = linked.item.maskedRedirects;
     }
   }
 
@@ -1946,29 +2018,63 @@ export function moveMambaLive(id: string, payload: LivePayload, actor: MambaActo
       `Only the Audience PM who claimed this ticket (${ticket.claimedBy?.name ?? 'unclaimed'}) can move it from win to live.`,
     );
   }
+  if (payload.livePath === 'router') {
+    const routerReady = requireActiveRouter(payload.routerId);
+    if (!routerReady.ok) return fail(routerReady.message);
+    const linked = attachRouterToTicket(routerReady.item.id, {
+      id: ticket.id,
+      ticketId: ticket.ticketId,
+      projectName: ticket.projectName,
+    });
+    if (!linked.ok) return fail(linked.message);
+    const next: MambaTicket = {
+      ...ticket,
+      status: 'live',
+      livePath: 'router',
+      routerId: linked.item.id,
+      redirectLinks: linked.item.maskedRedirects,
+      launchedAt: nowIso(),
+      audit: [
+        audit(
+          actor.name,
+          'Moved to live',
+          `Linked router ${linked.item.name} (${linked.item.code}). Masked QuestionPro redirects are ready to share with the client.`,
+        ),
+        ...ticket.audit,
+      ],
+    };
+    return {
+      ok: true,
+      ticket: upsert(next),
+      toast: `Moved to live with router ${linked.item.name}.`,
+    };
+  }
+
   if (!normalizeMambaVendors(payload.vendors).length) {
     return fail('At least one vendor is required before moving to live.');
   }
-  if (!payload.surveyLink.trim()) {
+  if (!payload.surveyLink?.trim()) {
     return fail('Survey link is mandatory before moving to live.');
   }
-  if (!payload.projectMapping.trim()) {
+  if (!payload.projectMapping?.trim()) {
     return fail('Project mapping is mandatory before moving to live.');
   }
-  if (!payload.respondentMapping.trim()) {
+  if (!payload.respondentMapping?.trim()) {
     return fail('Respondent mapping is mandatory before moving to live.');
   }
   let next: MambaTicket = {
     ...ticket,
     status: 'live',
+    livePath: 'mapping',
+    routerId: undefined,
     vendors: normalizeMambaVendors(payload.vendors),
     surveyLink: payload.surveyLink.trim(),
     assumedIr: payload.assumedIr,
     assumedLoi: payload.assumedLoi,
-    vendorProjectId: payload.vendorProjectId.trim(),
+    vendorProjectId: payload.vendorProjectId?.trim(),
     projectMapping: payload.projectMapping.trim(),
     respondentMapping: payload.respondentMapping.trim(),
-    projectPin: formatMambaProjectId(payload.projectPin),
+    projectPin: formatMambaProjectId(payload.projectPin ?? ''),
     redirectLinks: buildMambaRedirectLinks(),
     launchedAt: nowIso(),
   };
@@ -2001,6 +2107,9 @@ export function postMambaFinishOptions(id: string, actor: MambaActor): Transitio
   }
   if (!ticket.redirectLinks) {
     return fail('Redirect links are not available until the ticket is live.');
+  }
+  if (ticket.livePath === 'router') {
+    return fail('Router tickets share masked QuestionPro redirects with the client. There is no survey Finish options post.');
   }
   if (!ticket.surveyLink?.trim()) {
     return fail('Select a survey before posting redirect links to Finish options.');

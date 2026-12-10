@@ -19,9 +19,11 @@ import {
   type MambaClientAccount,
   type MambaDemoRole,
 } from '@/data/mock-mamba';
+import type { MambaLivePath } from '@/data/mock-mamba-router';
 import { FieldLabel, MambaAccountResultRow, MambaDemoRoleSelect } from './MambaShared';
 import { MambaCountrySelect } from './MambaCountrySelect';
 import { MambaLiveMappingFields } from './MambaLiveMappingFields';
+import { MambaLivePathFields } from './MambaLivePathFields';
 import { MambaSurveyFields } from './MambaSurveyFields';
 
 const WuButton = dynamic(
@@ -71,6 +73,8 @@ export function CreateMambaBidPage() {
   const [projectMapping, setProjectMapping] = useState('');
   const [respondentMapping, setRespondentMapping] = useState('');
   const [projectPin, setProjectPin] = useState('');
+  const [livePath, setLivePath] = useState<MambaLivePath>('router');
+  const [routerId, setRouterId] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -123,16 +127,18 @@ export function CreateMambaBidPage() {
     (!needsQuote || (Number.isFinite(parsedBuying) && parsedBuying > 0 && quoteComment.trim().length > 0)) &&
     (!needsWin || (Number.isFinite(parsedSelling) && parsedSelling > 0 && deliverables.trim().length > 0)) &&
     (!needsLive ||
-      (vendors.length > 0 &&
-        surveyLink.trim().length > 0 &&
-        Number.isInteger(parsedIr) &&
-        parsedIr >= 1 &&
-        Number.isInteger(parsedLoi) &&
-        parsedLoi >= 1 &&
-        vendorProjectId.trim().length > 0 &&
-        projectMapping.trim().length > 0 &&
-        respondentMapping.trim().length > 0 &&
-        projectPin.trim().length > 0));
+      (livePath === 'router'
+        ? routerId.length > 0
+        : vendors.length > 0 &&
+          surveyLink.trim().length > 0 &&
+          Number.isInteger(parsedIr) &&
+          parsedIr >= 1 &&
+          Number.isInteger(parsedLoi) &&
+          parsedLoi >= 1 &&
+          vendorProjectId.trim().length > 0 &&
+          projectMapping.trim().length > 0 &&
+          respondentMapping.trim().length > 0 &&
+          projectPin.trim().length > 0));
 
   function handleCreate() {
     if (!account || !canSubmit) return;
@@ -154,13 +160,15 @@ export function CreateMambaBidPage() {
         sellingCpi: needsWin ? parsedSelling : undefined,
         deliverables: needsWin ? deliverables : undefined,
         contract: contractName ? { name: contractName, sizeLabel: '' } : undefined,
-        vendors: needsLive ? vendors : undefined,
-        assumedIr: needsLive ? parsedIr : undefined,
-        assumedLoi: needsLive ? parsedLoi : undefined,
-        vendorProjectId: needsLive ? vendorProjectId : undefined,
-        projectMapping: needsLive ? projectMapping : undefined,
-        respondentMapping: needsLive ? respondentMapping : undefined,
-        projectPin: needsLive ? projectPin : undefined,
+        livePath: needsLive ? livePath : undefined,
+        routerId: needsLive && livePath === 'router' ? routerId : undefined,
+        vendors: needsLive && livePath !== 'router' ? vendors : undefined,
+        assumedIr: needsLive && livePath !== 'router' ? parsedIr : undefined,
+        assumedLoi: needsLive && livePath !== 'router' ? parsedLoi : undefined,
+        vendorProjectId: needsLive && livePath !== 'router' ? vendorProjectId : undefined,
+        projectMapping: needsLive && livePath !== 'router' ? projectMapping : undefined,
+        respondentMapping: needsLive && livePath !== 'router' ? respondentMapping : undefined,
+        projectPin: needsLive && livePath !== 'router' ? projectPin : undefined,
       },
       actor,
     );
@@ -380,29 +388,37 @@ export function CreateMambaBidPage() {
 
                 {needsLive ? (
                   <div className="space-y-4">
-                    <MambaSurveyFields
-                      surveyLink={surveyLink}
-                      onSurveyLinkChange={setSurveyLink}
-                      selectedSurveyId={selectedSurveyId}
-                      onSurveyIdChange={setSelectedSurveyId}
-                      buttonPosition="right"
-                    />
-                    <MambaLiveMappingFields
-                      assumedIr={assumedIr}
-                      assumedLoi={assumedLoi}
-                      vendors={vendors}
-                      vendorProjectId={vendorProjectId}
-                      projectMapping={projectMapping}
-                      respondentMapping={respondentMapping}
-                      projectPin={projectPin}
-                      surveyLink={surveyLink}
-                      onAssumedIrChange={setAssumedIr}
-                      onAssumedLoiChange={setAssumedLoi}
-                      onVendorsChange={setVendors}
-                      onVendorProjectIdChange={setVendorProjectId}
-                      onProjectMappingChange={setProjectMapping}
-                      onRespondentMappingChange={setRespondentMapping}
-                    />
+                    <MambaLivePathFields
+                      livePath={livePath}
+                      onLivePathChange={setLivePath}
+                      routerId={routerId}
+                      onRouterIdChange={setRouterId}
+                    >
+                      <MambaSurveyFields
+                        surveyLink={surveyLink}
+                        onSurveyLinkChange={setSurveyLink}
+                        selectedSurveyId={selectedSurveyId}
+                        onSurveyIdChange={setSelectedSurveyId}
+                        buttonPosition="right"
+                      />
+                      <MambaLiveMappingFields
+                        assumedIr={assumedIr}
+                        assumedLoi={assumedLoi}
+                        vendors={vendors}
+                        vendorProjectId={vendorProjectId}
+                        projectMapping={projectMapping}
+                        respondentMapping={respondentMapping}
+                        projectPin={projectPin}
+                        surveyLink={surveyLink}
+                        onAssumedIrChange={setAssumedIr}
+                        onAssumedLoiChange={setAssumedLoi}
+                        onVendorsChange={setVendors}
+                        onVendorProjectIdChange={setVendorProjectId}
+                        onProjectMappingChange={setProjectMapping}
+                        onRespondentMappingChange={setRespondentMapping}
+                        allowRemoveVendor={role === 'pm'}
+                      />
+                    </MambaLivePathFields>
                   </div>
                 ) : null}
 
