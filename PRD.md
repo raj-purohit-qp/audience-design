@@ -428,7 +428,7 @@ Drawer sections, in order:
 ### Tickets
 **URL:** `/mamba`
 **Purpose:** Shared queue of Mamba tickets across Admin-bid, PM-Direct, and API auto-create.
-**Layout:** Search, status filter, **Audience PM**, **Date**, and **Owner** filters. Table columns: Project name, Status, Completes (completed of required), Client, **Owner** (creator name; **Audience** for API auto-create), **PM**. Project name opens the ticket. Status is a dropdown at every stage: Bid → Quote submitted (buying CPI + comments), Quote submitted → Win (selling CPI + deliverables), Win → Live (vendor + survey link), and Close / Cancel from Bid, Quote submitted, Win, or Live.
+**Layout:** Search, status filter, **Audience PM**, **Owner**, **Client** (searchable dropdown by client email), and **Date** filters. Table columns: Project name, Status, Completes (completed of required), Client, **Owner** (creator name; **Audience** for API auto-create), **PM**. Project name opens the ticket. Status is a dropdown at every stage: Bid → Quote submitted (buying CPI + comments), Quote submitted → Win (selling CPI + deliverables), Win → Live (vendor + survey link), and Close / Cancel from Bid, Quote submitted, Win, or Live.
 **Actions:** **Create Mamba** (Admin and Audience PM), **Simulate Audience launch** / **Simulate failed auto-create** (Path 3).
 
 ### Create Mamba (Path 1 — Admin and Audience PM)
@@ -461,7 +461,7 @@ Audience PM uses the same Create Mamba form (`/mamba/create`) and can open the t
 
 ### Dashboard
 **URL:** `/mamba/dashboard`
-Analytical dashboard of monthly projects raised, launched, and completed, plus responses collected, vendor delivery, and project-manager delivery. A filter at the top scopes analysis to **Month**, **Quarter**, or **Year**. Choosing Month shows a month and year dropdown; Quarter shows a quarter and year dropdown; Year shows a year dropdown. The user can also pick a custom range with the date picker.
+Analytical dashboard of monthly projects raised, launched, and completed, plus responses collected, vendor delivery, and project-manager delivery. A filter at the top scopes analysis to **Month**, **Quarter**, or **Year**. Choosing Month shows a month and year dropdown; Quarter shows a quarter and year dropdown; Year shows a year dropdown. The user can also pick a custom range with the date picker, and filter to a **Client** account via a searchable dropdown by client email.
 
 Six analysis categories:
 

@@ -27,6 +27,7 @@ import {
   type MambaStatus,
   type MambaTicket,
 } from '@/data/mock-mamba';
+import { MambaClientEmailFilter } from './MambaClientEmailFilter';
 import { MambaDemoRoleSelect, MambaStatusCell } from './MambaShared';
 import {
   MambaStatusChangeModal,
@@ -86,6 +87,8 @@ function ticketInDateRange(iso: string, range?: TicketDateRange): boolean {
 
 const FILTER_SELECT_CLASS =
   'w-[11.5rem] shrink-0 [&_button]:!h-8 [&_button]:!min-h-8 [&_button]:!px-2 [&_button]:!text-xs';
+const FILTER_CLIENT_CLASS =
+  'w-[16rem] shrink-0 [&_button]:!h-8 [&_button]:!min-h-8 [&_button]:!px-2 [&_button]:!text-xs';
 const FILTER_DATE_CLASS =
   'h-8 !min-h-8 w-full !max-w-full !flex-none';
 
@@ -98,6 +101,7 @@ export function MambaTicketsPage() {
   const [status, setStatus] = useState<MambaStatus | 'all'>('all');
   const [audiencePm, setAudiencePm] = useState('all');
   const [owner, setOwner] = useState('all');
+  const [clientEmail, setClientEmail] = useState('all');
   const [dateRange, setDateRange] = useState<TicketDateRange | undefined>();
   const [pendingStatus, setPendingStatus] = useState<{
     ticket: MambaTicket;
@@ -150,16 +154,23 @@ export function MambaTicketsPage() {
         return false;
       }
       if (owner !== 'all' && mambaOwnerName(ticket) !== owner) return false;
+      if (
+        clientEmail !== 'all' &&
+        ticket.account.email.toLowerCase() !== clientEmail.toLowerCase()
+      ) {
+        return false;
+      }
       if (!ticketInDateRange(ticket.createdAt, dateRange)) return false;
       if (!q) return true;
       return (
         ticket.projectName.toLowerCase().includes(q) ||
         ticket.ticketId.toLowerCase().includes(q) ||
         ticket.account.accountName.toLowerCase().includes(q) ||
-        ticket.account.orgId.includes(q)
+        ticket.account.orgId.includes(q) ||
+        ticket.account.email.toLowerCase().includes(q)
       );
     });
-  }, [tickets, search, status, audiencePm, owner, dateRange]);
+  }, [tickets, search, status, audiencePm, owner, clientEmail, dateRange]);
 
   function handleSelectStatus(ticket: MambaTicket, next: MambaStatus) {
     if (next === ticket.status) return;
@@ -477,6 +488,11 @@ export function MambaTicketsPage() {
                 className={FILTER_SELECT_CLASS}
                 aria-label="Owner"
               />
+              <MambaClientEmailFilter
+                value={clientEmail}
+                onChange={setClientEmail}
+                className={FILTER_CLIENT_CLASS}
+              />
               <div className="w-[16rem] shrink-0">
                 <WuDateRangePicker
                   variant="outlined"
@@ -495,7 +511,7 @@ export function MambaTicketsPage() {
             <EmptyState
               icon="wm-search"
               title="No tickets match your search."
-              description="Try a different name, status, Audience PM, owner, or date."
+              description="Try a different name, status, Audience PM, owner, client email, or date."
               action={
                 <WuButton
                   color="primary"

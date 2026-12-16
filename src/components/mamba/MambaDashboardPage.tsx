@@ -35,6 +35,7 @@ import {
   type MambaPeriod,
   type MambaTicket,
 } from '@/data/mock-mamba';
+import { MambaClientEmailFilter } from './MambaClientEmailFilter';
 import { MAMBA_CHART_COLORS, MambaBarChart, MambaPieChart } from './MambaCharts';
 import { MambaDemoRoleSelect } from './MambaShared';
 
@@ -59,6 +60,8 @@ const FILTER_SELECT_CLASS =
   'w-[11.5rem] shrink-0 [&_button]:!h-8 [&_button]:!min-h-8 [&_button]:!px-2 [&_button]:!text-xs';
 const FILTER_NARROW_CLASS =
   'w-[8.5rem] shrink-0 [&_button]:!h-8 [&_button]:!min-h-8 [&_button]:!px-2 [&_button]:!text-xs';
+const FILTER_CLIENT_CLASS =
+  'w-[16rem] shrink-0 [&_button]:!h-8 [&_button]:!min-h-8 [&_button]:!px-2 [&_button]:!text-xs';
 const FILTER_DATE_CLASS = 'h-8 !min-h-8 w-full !max-w-full !flex-none';
 const YEAR_OPTIONS = mambaDashboardYearOptions();
 
@@ -140,7 +143,13 @@ function MetricTable({
   empty: string;
 }) {
   if (rows.length === 0) {
-    return <EmptyState icon="wm-bar-chart" title={empty} description="Try a different month, quarter, year, or date range." />;
+    return (
+      <EmptyState
+        icon="wm-bar-chart"
+        title={empty}
+        description="Try a different month, quarter, year, client email, or date range."
+      />
+    );
   }
   return (
     <div className="overflow-hidden rounded-lg border border-[#e0e4e8] bg-white shadow-sm">
@@ -527,6 +536,14 @@ export function MambaDashboardPage() {
             labelPosition="top"
             variant="outlined"
             className={FILTER_NARROW_CLASS}
+          />
+          <MambaClientEmailFilter
+            value={filters.clientEmail ?? 'all'}
+            onChange={(email) =>
+              setFilters((current) => ({ ...current, clientEmail: email }))
+            }
+            showLabel
+            className={FILTER_CLIENT_CLASS}
           />
           <div className="w-[16rem] shrink-0">
             <p className="mb-1.5 text-xs font-medium text-[#54606b]">Date</p>

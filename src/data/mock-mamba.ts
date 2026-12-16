@@ -2455,6 +2455,8 @@ export interface MambaDashboardFilters {
   month: number;
   quarter: number;
   dateRange?: MambaDateRange;
+  /** Client account email; `'all'` or undefined means no client filter. */
+  clientEmail?: string;
 }
 
 export const EMPTY_DASHBOARD_FILTERS: MambaDashboardFilters = {
@@ -2462,6 +2464,7 @@ export const EMPTY_DASHBOARD_FILTERS: MambaDashboardFilters = {
   year: MAMBA_ANALYTICS_NOW.getFullYear(),
   month: defaultMonth(),
   quarter: defaultQuarter(),
+  clientEmail: 'all',
 };
 
 export function dashboardPeriodLabel(filters: MambaDashboardFilters): string {
@@ -2501,6 +2504,13 @@ export function filterDashboardTickets(
   filters: MambaDashboardFilters,
 ): MambaTicket[] {
   return tickets.filter((ticket) => {
+    if (
+      filters.clientEmail &&
+      filters.clientEmail !== 'all' &&
+      ticket.account.email.toLowerCase() !== filters.clientEmail.toLowerCase()
+    ) {
+      return false;
+    }
     if (filters.dateRange?.from) return ticketInDateRange(ticket.createdAt, filters.dateRange);
     return inPeriod(ticket.createdAt, filters);
   });
